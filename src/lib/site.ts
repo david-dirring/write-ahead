@@ -39,7 +39,7 @@ export const site = {
 /** Demo guardrail — this is unsolicited spec work, not the real site. */
 export const concept = {
   isConcept: true,
-  by: 'Pent Up Innovation',
+  by: 'Pentup Innovation',
   realSite: 'https://www.write-ahead.com',
 } as const;
 

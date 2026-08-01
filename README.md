@@ -1,7 +1,7 @@
 # Write Ahead — concept rebuild
 
 An unsolicited redesign of [write-ahead.com](https://www.write-ahead.com), built by
-Pent Up Innovation as spec work.
+Pentup Innovation as spec work.
 
 **This is not the Write Ahead website.** It is served `noindex, nofollow`,
 disallowed in `robots.txt`, and carries a permanent disclosure banner on every
