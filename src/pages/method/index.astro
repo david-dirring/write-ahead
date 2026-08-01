@@ -1,0 +1,497 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Annotated from '../../components/Annotated.astro';
+import type { Segment } from '../../components/Annotated.astro';
+import { annotationKey, proof } from '../../lib/site';
+
+/**
+ * The grade-progression ladder.
+ *
+ * Taken from her FAQ, which explains how a thesis matures from 3rd grade to
+ * high school. On her site this is a wall of prose buried in an accordion.
+ * It is the single most persuasive thing she has written, because it answers
+ * the question every parent is actually asking: is this right for MY child,
+ * at their level, right now?
+ */
+const ladder = [
+  {
+    grade: '3rd–4th',
+    label: 'A claim that takes a side',
+    thesis: 'The tortoise is a better racer than the hare.',
+    gain: 'States a position instead of retelling the story.',
+  },
+  {
+    grade: '5th–6th',
+    label: 'A claim with a reason',
+    thesis: 'The tortoise wins because he keeps going when the hare stops.',
+    gain: 'The word "because" arrives — and with it, an argument.',
+  },
+  {
+    grade: '7th–8th',
+    label: 'A claim that names the mechanism',
+    thesis: 'The tortoise wins because persistence outlasts talent that rests.',
+    gain: 'Abstracts from plot to principle. Now it can be proved with evidence.',
+  },
+  {
+    grade: '9th–12th',
+    label: 'A claim that reaches a universal truth',
+    thesis:
+      'Aesop suggests that character, not capability, determines who finishes — a warning aimed at the gifted rather than the slow.',
+    gain: 'Argues about what the text means, and who it is for. This is what AP readers and admissions officers reward.',
+  },
+];
+
+const demo: Segment[] = [
+  { text: 'Ohashi refuses to perform pain.', mark: 'thesis' },
+  { text: ' ' },
+  { text: 'Her floor routine rewrites what a gymnast is allowed to look like.', mark: 'topic' },
+  { text: ' ' },
+  { text: 'She smiles at the judges mid-tumble and dances between passes.', mark: 'evidence' },
+  { text: ' ' },
+  {
+    text: 'Those choices are not decoration — they are an argument that excellence and joy are not opposites.',
+    mark: 'analysis',
+  },
+  { text: ' ' },
+  { text: 'The perfect ten was the least interesting thing about it.', mark: 'ending' },
+];
+
+const cycle = [
+  { n: 1, t: 'Develop background knowledge', d: 'Read, watch, argue about the topic. You cannot write about nothing.' },
+  { n: 2, t: 'Discuss it', d: 'Look at a strong example and name what makes it strong.' },
+  { n: 3, t: 'Model it', d: 'The instructor writes in front of the class, thinking out loud — including the false starts.' },
+  { n: 4, t: 'Memorize the strategy', d: 'The steps become automatic, so working memory is free for thinking.' },
+  { n: 5, t: 'Support it', d: 'Students write with the instructor at their shoulder, scaffolding withdrawn as they get steadier.' },
+  { n: 6, t: 'Do it alone', d: 'Independent performance. The point of all of it.' },
+];
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: 'How Write Ahead teaches writing',
+    about: 'Self-Regulated Strategy Development (SRSD)',
+    publisher: { '@type': 'EducationalOrganization', name: 'Write Ahead' },
+  },
+];
+---
+
+<BaseLayout
+  title="The method behind the results"
+  description="Write Ahead teaches with SRSD — a writing pedagogy from Vanderbilt's Peabody College, backed by 100+ studies and used in 50,000 classrooms."
+  schema={schema}
+>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">The method</p>
+      <h1>Writing has a right answer about <em>how</em> to teach it</h1>
+      <p class="page-lede">
+        Most writing instruction is a genre of encouragement: write more, read
+        more, try harder. The research says something narrower and more useful —
+        that the parts of an essay can be named, modeled and practiced, one at a
+        time, until a student can do them without help.
+      </p>
+    </div>
+  </section>
+
+  <!-- ───────────────── The key ───────────────── -->
+  <section class="key">
+    <div class="wrap">
+      <h2>Five parts, each with a job</h2>
+      <p class="key__lede">
+        Every essay your child writes with us gets marked in these colors.
+        Within a few weeks they stop needing the colors — they can see the parts
+        without them. That is the entire goal.
+      </p>
+
+      <ul class="key__list">
+        {
+          annotationKey.map((k) => (
+            <li class={`key__item key__item--${k.id}`}>
+              <span class="key__name">{k.label}</span>
+              <span class="key__hint">{k.hint}</span>
+            </li>
+          ))
+        }
+      </ul>
+
+      <figure class="demo">
+        <figcaption>A 7th-grade paragraph on Katelyn Ohashi's floor routine</figcaption>
+        <Annotated segments={demo} />
+      </figure>
+    </div>
+  </section>
+
+  <!-- ───────────────── The ladder ───────────────── -->
+  <section class="ladder">
+    <div class="wrap">
+      <h2>The same skill, four years apart</h2>
+      <p class="ladder__lede">
+        The strategies never change. The sophistication does. Here is one
+        thesis, growing up.
+      </p>
+
+      <ol class="rungs">
+        {
+          ladder.map((r) => (
+            <li class="rung">
+              <div class="rung__meta">
+                <span class="rung__grade">{r.grade}</span>
+                <span class="rung__label">{r.label}</span>
+              </div>
+              <p class="rung__thesis">
+                <span class="mark mark--thesis">{r.thesis}</span>
+              </p>
+              <p class="rung__gain">{r.gain}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- ───────────────── The cycle ───────────────── -->
+  <section class="cycle">
+    <div class="wrap">
+      <p class="eyebrow">Self-Regulated Strategy Development</p>
+      <h2>Six stages, run for every strategy</h2>
+      <p class="cycle__lede">
+        SRSD was developed over forty years ago at Peabody College, Vanderbilt's
+        education school. It is not a Write Ahead invention — it is a body of
+        research we teach faithfully.
+      </p>
+
+      <ol class="stages">
+        {
+          cycle.map((s) => (
+            <li>
+              <span class="stages__n">{s.n}</span>
+              <div>
+                <h3>{s.t}</h3>
+                <p>{s.d}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+
+      <div class="evidence">
+        <div><strong>{proof.studies}+</strong><span>empirical studies</span></div>
+        <div><strong>{proof.classrooms.toLocaleString()}</strong><span>classrooms</span></div>
+        <div><strong>{proof.countries}</strong><span>countries</span></div>
+      </div>
+
+      <p class="cycle__more">
+        <a href="/method/research/">Read the research →</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="tail">
+    <div class="wrap">
+      <h2>See it in your child's own work</h2>
+      <p>Real student essays, marked with the same five colors.</p>
+      <div class="tail__actions">
+        <a class="btn btn--primary" href="/student-work/">Read student essays</a>
+        <a class="btn btn--ghost" href="/classes/school-year/">Find a class</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-head h1 em {
+    font-style: italic;
+    color: var(--color-thesis);
+  }
+
+  section {
+    padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  }
+
+  .key {
+    border-top: 1px solid var(--color-rule);
+  }
+
+  h2 {
+    font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem);
+    margin: 0 0 0.75rem;
+  }
+
+  .key__lede,
+  .ladder__lede,
+  .cycle__lede {
+    color: var(--color-ink-soft);
+    max-width: 58ch;
+    margin: 0 0 2rem;
+  }
+
+  .key__list {
+    list-style: none;
+    margin: 0 0 3rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1rem;
+  }
+
+  .key__item {
+    display: grid;
+    gap: 0.3rem;
+    padding-top: 0.75rem;
+    border-top: 4px solid var(--mark-ink);
+  }
+
+  .key__item--thesis {
+    --mark-ink: var(--color-thesis);
+  }
+  .key__item--topic {
+    --mark-ink: var(--color-topic);
+  }
+  .key__item--evidence {
+    --mark-ink: var(--color-evidence);
+  }
+  .key__item--analysis {
+    --mark-ink: var(--color-analysis);
+  }
+  .key__item--ending {
+    --mark-ink: var(--color-ending);
+  }
+
+  .key__name {
+    font-family: var(--font-ui);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  .key__hint {
+    font-size: 0.8125rem;
+    color: var(--color-ink-soft);
+    line-height: 1.45;
+  }
+
+  .demo {
+    margin: 0;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border: 1px solid var(--color-rule);
+    border-radius: 1rem;
+    background: var(--color-paper);
+    box-shadow: 0 12px 32px -18px rgb(26 24 21 / 0.2);
+  }
+
+  .demo figcaption {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  /* --- Ladder ------------------------------------------------------------- */
+  .ladder {
+    background: var(--color-paper-sunk);
+    border-block: 1px solid var(--color-rule);
+  }
+
+  .rungs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1px;
+    background: var(--color-rule);
+    border: 1px solid var(--color-rule);
+    border-radius: 0.75rem;
+    overflow: hidden;
+  }
+
+  .rung {
+    background: var(--color-paper);
+    padding: 1.5rem;
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: 0.5rem 2rem;
+    align-items: start;
+  }
+
+  .rung__meta {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .rung__grade {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-thesis);
+  }
+
+  .rung__label {
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+  }
+
+  .rung__thesis {
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  /* Static on this page — comparison matters more than the reveal. */
+  .rung__thesis .mark {
+    background-size: 100% 100%;
+    text-decoration-color: var(--color-thesis);
+  }
+
+  .rung__gain {
+    grid-column: 2;
+    margin: 0.4rem 0 0;
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+  }
+
+  /* --- Cycle -------------------------------------------------------------- */
+  .stages {
+    list-style: none;
+    margin: 0 0 2.5rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem 2.5rem;
+  }
+
+  .stages li {
+    display: flex;
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .stages__n {
+    flex: none;
+    width: 1.9rem;
+    height: 1.9rem;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .stages h3 {
+    font-size: 1.0625rem;
+    font-family: var(--font-ui);
+    margin: 0.15rem 0 0.25rem;
+  }
+
+  .stages p {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--color-ink-soft);
+  }
+
+  .evidence {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3rem;
+    padding: 1.75rem;
+    border-radius: 0.75rem;
+    background: var(--color-paper-sunk);
+  }
+
+  .evidence div {
+    display: grid;
+  }
+
+  .evidence strong {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--color-thesis);
+  }
+
+  .evidence span {
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+  }
+
+  .cycle__more {
+    margin: 1.5rem 0 0;
+  }
+
+  .cycle__more a {
+    font-family: var(--font-ui);
+    font-weight: 600;
+    color: var(--color-thesis);
+    text-decoration: none;
+  }
+
+  .cycle__more a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  /* --- Tail ---------------------------------------------------------------- */
+  .tail {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    text-align: center;
+  }
+
+  .tail h2 {
+    color: var(--color-paper);
+  }
+
+  .tail p {
+    color: color-mix(in srgb, var(--color-paper) 70%, transparent);
+    margin: 0 auto 1.75rem;
+  }
+
+  .tail__actions {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .tail .btn--ghost {
+    color: var(--color-paper);
+    border-color: color-mix(in srgb, var(--color-paper) 35%, transparent);
+  }
+
+  .tail .btn--ghost:hover {
+    border-color: var(--color-paper);
+  }
+
+  /* --- Responsive ----------------------------------------------------------- */
+  @media (max-width: 64rem) {
+    .key__list {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .stages {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 48rem) {
+    .rung {
+      grid-template-columns: 1fr;
+    }
+    .rung__gain {
+      grid-column: 1;
+    }
+    .key__list {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

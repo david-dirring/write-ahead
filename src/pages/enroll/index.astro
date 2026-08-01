@@ -1,0 +1,469 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { schoolYear, fmtRange, SCHOOL_YEAR } from '../../data/classes';
+import { PAYMENT_LINKS, linkCoverage } from '../../lib/stripe';
+import { site } from '../../lib/site';
+
+const coverage = linkCoverage();
+
+// Client-side lookup table: section id → everything the summary panel needs.
+const catalog = Object.fromEntries(
+  schoolYear.map((s) => [
+    s.id,
+    {
+      grade: s.grade,
+      day: s.day,
+      when: fmtRange(s),
+      price: s.price,
+      invitationOnly: s.invitationOnly,
+      link: PAYMENT_LINKS[s.id] ?? null,
+    },
+  ])
+);
+---
+
+<BaseLayout
+  title="Enroll"
+  description="Reserve your child's place in a Write Ahead class. Pick a section, pay securely, and get your Zoom link the same day — no waiting for an invoice."
+>
+  <section class="head">
+    <div class="wrap">
+      <p class="eyebrow">{SCHOOL_YEAR.label} enrollment</p>
+      <h1>Reserve a place</h1>
+      <p class="lede">
+        Choose a section, pay securely, and your child's seat is held
+        immediately. Class details and the Zoom link arrive by email the same
+        day.
+      </p>
+    </div>
+  </section>
+
+  <section class="body">
+    <div class="wrap grid">
+      <!-- ─────────────── Chooser ─────────────── -->
+      <div class="panel">
+        <h2>1 · Choose a class</h2>
+
+        <label class="field">
+          <span>Section</span>
+          <select id="section" name="section">
+            <option value="">Select a class…</option>
+            {
+              schoolYear.map((s) => (
+                <option value={s.id}>
+                  {s.grade} · {s.day}s {fmtRange(s)} · ${s.price.toLocaleString()}
+                  {s.invitationOnly ? ' · invitation only' : ''}
+                </option>
+              ))
+            }
+          </select>
+        </label>
+
+        <p class="hint">
+          Not sure which level fits? <a href="/contact/">Ask us about placement</a> —
+          we would rather put your child in the right class than any class.
+        </p>
+
+        <h2 class="mt">2 · Pay and confirm</h2>
+
+        <div class="summary" id="summary" hidden>
+          <dl>
+            <div><dt>Class</dt><dd data-sum="grade"></dd></div>
+            <div><dt>Meets</dt><dd data-sum="when"></dd></div>
+            <div><dt>Length</dt><dd>{SCHOOL_YEAR.classes} weekly classes</dd></div>
+            <div><dt>Class size</dt><dd>{SCHOOL_YEAR.maxStudents} students maximum</dd></div>
+            <div class="summary__total">
+              <dt>Tuition</dt><dd data-sum="price"></dd>
+            </div>
+          </dl>
+
+          <a class="pay" id="pay" href="#">Pay &amp; reserve the seat</a>
+
+          <p class="fallback" id="fallback" hidden>
+            This section is not yet wired to checkout.
+            <a href="/contact/">Contact us</a> and we will hold the place.
+          </p>
+
+          <p class="microcopy" id="microcopy">
+            Secure checkout by Stripe. Instalments available at checkout via
+            Affirm or Klarna — Write Ahead is paid in full, you spread the cost.
+          </p>
+        </div>
+
+        <p class="summary__empty" id="empty">Pick a section above to see the total.</p>
+      </div>
+
+      <!-- ─────────────── What happens next ─────────────── -->
+      <aside class="aside">
+        <h2>What happens next</h2>
+        <ol class="steps">
+          <li>
+            <strong>Immediately</strong>
+            Your seat is held. Stripe emails your receipt.
+          </li>
+          <li>
+            <strong>Same day</strong>
+            Welcome email with the Zoom link, the class calendar, and the shared
+            Google Doc your child will write in.
+          </li>
+          <li>
+            <strong>First class</strong>
+            Your child writes for the whole hour. Nothing to prepare, nothing to
+            bring, no homework after.
+          </li>
+        </ol>
+
+        <div class="promise">
+          <h3>If it is not right, leave</h3>
+          <p>
+            Drop within the first 20% of the classes for a prorated refund. We
+            would rather refund you early than have a child who does not want to
+            be there.
+          </p>
+        </div>
+
+        <div class="help">
+          <h3>Rather talk to a person?</h3>
+          <p>
+            <a href={`tel:${site.phoneHref}`}>{site.phone}</a><br />
+            <a href={`mailto:${site.email}`}>{site.email}</a>
+          </p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  {
+    coverage.missing > 0 && (
+      <div class="devnote">
+        <div class="wrap">
+          <strong>Setup note (visible in this concept only):</strong>{' '}
+          {coverage.linked} of {coverage.total} sections have a Stripe Payment Link.
+          Run <code>npm run stripe:links</code> to provision the rest. Sections
+          without a link fall back to a contact request rather than breaking.
+        </div>
+      </div>
+    )
+  }
+</BaseLayout>
+
+<script is:inline define:vars={{ catalog }}>
+  const select = document.getElementById('section');
+  const summary = document.getElementById('summary');
+  const empty = document.getElementById('empty');
+  const pay = document.getElementById('pay');
+  const fallback = document.getElementById('fallback');
+  const microcopy = document.getElementById('microcopy');
+
+  const money = (n) => `$${n.toLocaleString()}`;
+
+  function render() {
+    const item = catalog[select.value];
+
+    if (!item) {
+      summary.hidden = true;
+      empty.hidden = false;
+      return;
+    }
+
+    empty.hidden = true;
+    summary.hidden = false;
+
+    summary.querySelector('[data-sum="grade"]').textContent =
+      `${item.grade} grade analytic writing`;
+    summary.querySelector('[data-sum="when"]').textContent =
+      `${item.day}s, ${item.when}`;
+    summary.querySelector('[data-sum="price"]').textContent = money(item.price);
+
+    if (item.link) {
+      pay.href = item.link;
+      pay.hidden = false;
+      fallback.hidden = true;
+      microcopy.hidden = false;
+    } else {
+      // Never present a dead payment button — degrade to the contact route,
+      // and drop the Stripe/instalment promise along with it, since neither
+      // applies when there is nothing to pay through.
+      pay.hidden = true;
+      fallback.hidden = false;
+      microcopy.hidden = true;
+    }
+
+    // Keeps the chosen section in the URL so it survives a refresh or a share.
+    const url = new URL(location.href);
+    url.searchParams.set('class', select.value);
+    history.replaceState(null, '', url);
+  }
+
+  select.addEventListener('change', render);
+
+  // Deep link from the schedule page: /enroll/?class=sy-7-tue
+  const preset = new URLSearchParams(location.search).get('class');
+  if (preset && catalog[preset]) {
+    select.value = preset;
+  }
+  render();
+</script>
+
+<style>
+  .wrap {
+    max-width: 68rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  .eyebrow {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    margin: 0 0 0.75rem;
+  }
+
+  .head {
+    padding-block: clamp(2.5rem, 5vw, 4rem) 1rem;
+  }
+
+  .head h1 {
+    font-size: clamp(2.25rem, 1.5rem + 3vw, 3.5rem);
+    margin: 0 0 1rem;
+  }
+
+  .lede {
+    font-size: 1.1875rem;
+    color: var(--color-ink-soft);
+    max-width: 50ch;
+    margin: 0;
+  }
+
+  .body {
+    padding-block: 2.5rem 5rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  .panel h2 {
+    font-size: 1.125rem;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    margin: 0 0 1rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  .panel h2.mt {
+    margin-top: 2.5rem;
+  }
+
+  .field {
+    display: grid;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .field span {
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-ink-soft);
+  }
+
+  select {
+    font: inherit;
+    font-size: 1rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 0.5rem;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    width: 100%;
+  }
+
+  select:focus-visible {
+    border-color: var(--color-thesis);
+  }
+
+  .hint {
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+    margin: 0;
+  }
+
+  .hint a,
+  .help a,
+  .fallback a {
+    color: var(--color-thesis);
+    font-weight: 600;
+  }
+
+  .summary {
+    border: 1px solid var(--color-rule);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    background: var(--color-paper-sunk);
+  }
+
+  .summary dl {
+    margin: 0 0 1.5rem;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .summary dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.9375rem;
+  }
+
+  .summary dt {
+    color: var(--color-ink-soft);
+  }
+
+  .summary dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 500;
+  }
+
+  .summary__total {
+    border-top: 1px solid var(--color-rule);
+    padding-top: 0.75rem;
+    margin-top: 0.35rem;
+  }
+
+  .summary__total dt {
+    font-weight: 600;
+    color: var(--color-ink) !important;
+  }
+
+  .summary__total dd {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+
+  .pay {
+    display: block;
+    text-align: center;
+    font-family: var(--font-ui);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    padding: 0.9rem 1.5rem;
+    border-radius: 999px;
+    background: var(--color-thesis);
+    color: var(--color-paper);
+    text-decoration: none;
+  }
+
+  .pay:hover {
+    background: color-mix(in srgb, var(--color-thesis) 85%, black);
+  }
+
+  .microcopy,
+  .fallback {
+    font-size: 0.8125rem;
+    color: var(--color-ink-soft);
+    margin: 0.9rem 0 0;
+    text-align: center;
+  }
+
+  .summary__empty {
+    color: var(--color-ink-soft);
+    font-size: 0.9375rem;
+    padding: 1.5rem;
+    border: 1px dashed var(--color-rule);
+    border-radius: 0.75rem;
+    text-align: center;
+    margin: 0;
+  }
+
+  /* --- Aside -------------------------------------------------------------- */
+  .aside h2 {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    margin: 0 0 1.25rem;
+  }
+
+  .steps {
+    list-style: none;
+    margin: 0 0 2rem;
+    padding: 0;
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .steps li {
+    display: grid;
+    gap: 0.2rem;
+    padding-inline-start: 1rem;
+    border-inline-start: 3px solid var(--color-thesis);
+    font-size: 0.9375rem;
+    color: var(--color-ink-soft);
+  }
+
+  .steps strong {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-thesis);
+  }
+
+  .promise,
+  .help {
+    padding: 1.25rem;
+    border-radius: 0.75rem;
+    background: var(--color-paper-sunk);
+    margin-bottom: 1rem;
+  }
+
+  .promise h3,
+  .help h3 {
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem;
+  }
+
+  .promise p,
+  .help p {
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  /* --- Concept-only setup note --------------------------------------------- */
+  .devnote {
+    background: var(--color-evidence-wash);
+    border-top: 2px solid var(--color-evidence);
+    padding-block: 0.9rem;
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    color: var(--color-ink);
+  }
+
+  .devnote code {
+    background: var(--color-paper);
+    padding: 0.1rem 0.35rem;
+    border-radius: 3px;
+    font-size: 0.9em;
+  }
+
+  @media (max-width: 56rem) {
+    .grid {
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+    }
+  }
+</style>

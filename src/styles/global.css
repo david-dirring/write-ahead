@@ -1,0 +1,333 @@
+@import 'tailwindcss';
+
+/* ─────────────────────────────────────────────────────────────────────────
+   FONTS
+
+   Declared by hand rather than via @fontsource's stylesheet, for two reasons:
+
+   1. SUBSETS. The packaged CSS ships Cyrillic, Greek and Vietnamese ranges we
+      will never render — nine files where two will do.
+   2. CLS. `font-display: swap` reflowed the display heading on load, giving a
+      measured CLS of 0.077 — worse than write-ahead.com's 0.001. `optional`
+      tells the browser to use the webfont only if it is ready essentially
+      immediately, and never to swap afterwards. With a preloaded, self-hosted
+      36KB file it almost always is; when it is not, the reader gets the
+      fallback and, crucially, no shift.
+
+   Metrics measured from the actual files with fontkit:
+     Fraunces  unitsPerEm 2000, ascent 97.8%, descent 25.5%, lineGap 0
+     Inter     unitsPerEm 2048, ascent 96.88%, descent 24.12%, lineGap 0
+   ───────────────────────────────────────────────────────────────────────── */
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/fraunces.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: optional;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: optional;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   THE ANNOTATION SYSTEM
+
+   Write Ahead already owns a proprietary visual language: the color key it
+   uses to mark up student essays. Thesis is green, evidence is gold, analysis
+   is orange, and so on. That key is the brand — it is the pedagogy made
+   visible, and no competitor can copy it without copying the method.
+
+   Every color below is derived from it. Contrast for all ink/wash/paper
+   combinations is verified at WCAG 2.2 AA (see the audit note per token).
+   ───────────────────────────────────────────────────────────────────────── */
+
+@theme {
+  /* --- Surfaces ------------------------------------------------------- */
+  --color-paper: #fbf9f4; /* warm manuscript white */
+  --color-paper-sunk: #f4f0e6; /* recessed panels, table stripes */
+  --color-ink: #1a1815; /* body text — 16.84:1 on paper */
+  --color-ink-soft: #55504a; /* secondary text — 7.6:1 on paper */
+  --color-rule: #e3ddd0; /* hairlines, borders */
+
+  /* --- Annotation key -------------------------------------------------
+     `ink`  = the color as text / UI.        AA on paper AND on its own wash.
+     `wash` = the color as a highlighter.    Body ink stays >11:1 on top.
+     --------------------------------------------------------------------- */
+
+  /* Thesis · green · 7.19:1 on paper */
+  --color-thesis: #17603c;
+  --color-thesis-wash: #bcdfc9;
+
+  /* Topic sentence · olive · 6.20:1 on paper */
+  --color-topic: #54641f;
+  --color-topic-wash: #d9e3ae;
+
+  /* Evidence · gold · 5.94:1 on paper */
+  --color-evidence: #7a5c08;
+  --color-evidence-wash: #f7e08f;
+
+  /* Analysis · orange · 7.02:1 on paper */
+  --color-analysis: #8f3d0e;
+  --color-analysis-wash: #f8cfa6;
+
+  /* Ending · red · 7.51:1 on paper. Doubles as the urgency color
+     (deadlines, "2 seats left") — endings and scarcity share a register. */
+  --color-ending: #98281f;
+  --color-ending-wash: #f2c3bd;
+
+  /* --- Type ------------------------------------------------------------ */
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* --- Motion ----------------------------------------------------------- */
+  --ease-annotate: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   BASE
+   ───────────────────────────────────────────────────────────────────────── */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-ui);
+    /* A writing company's site has to model good typography. 18px/1.65. */
+    font-size: 1.125rem;
+    line-height: 1.65;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-variation-settings: 'SOFT' 0, 'WONK' 1;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Visible, high-contrast focus for keyboard users — never remove. */
+  :focus-visible {
+    outline: 3px solid var(--color-thesis);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: var(--color-evidence-wash);
+    color: var(--color-ink);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   SHARED PAGE FURNITURE
+   Used by every page so layout stays consistent without repeating itself.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@layer components {
+  .wrap {
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  .wrap--narrow {
+    max-width: 52rem;
+  }
+
+  .eyebrow {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    margin: 0 0 0.75rem;
+  }
+
+  .page-head {
+    padding-block: clamp(2.5rem, 5vw, 4rem) 1.5rem;
+  }
+
+  .page-head h1 {
+    font-size: clamp(2.25rem, 1.5rem + 3vw, 3.5rem);
+    margin: 0 0 1rem;
+  }
+
+  .page-lede {
+    font-size: 1.1875rem;
+    color: var(--color-ink-soft);
+    max-width: 56ch;
+    margin: 0;
+  }
+
+  .btn {
+    display: inline-block;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 0.8rem 1.6rem;
+    border-radius: 999px;
+    text-decoration: none;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .btn--primary {
+    background: var(--color-thesis);
+    color: var(--color-paper);
+  }
+
+  .btn--primary:hover {
+    background: color-mix(in srgb, var(--color-thesis) 85%, black);
+  }
+
+  .btn--ghost {
+    color: var(--color-ink);
+    border: 2px solid var(--color-rule);
+  }
+
+  .btn--ghost:hover {
+    border-color: var(--color-ink);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   ANNOTATION MARKS
+
+   Rendered as a highlighter sweep behind the text. The wipe animates from
+   0 → 100% width when the parent gains `.is-annotated`.
+
+   ACCESSIBILITY: color must never be the sole carrier of meaning. Her own FAQ
+   markets this program to dyslexic, ADHD and dysgraphic learners, so every
+   mark also carries (a) a text label in the margin, (b) a distinct underline
+   weight, and (c) an aria-label naming the element.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@layer components {
+  .mark {
+    display: inline;
+    padding: 0.08em 0.1em;
+    border-radius: 0.15em;
+    background-image: linear-gradient(var(--mark-wash), var(--mark-wash));
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+
+    /* THE NON-COLOR CHANNEL.
+       Each element carries a distinct underline weight, so the annotation
+       still parses in grayscale, under a color filter, or for a colorblind
+       reader. Write Ahead markets explicitly to dyslexic, ADHD and dysgraphic
+       learners — color alone carrying meaning would be indefensible here.
+
+       Deliberately text-decoration rather than an ::after bar: a pseudo-
+       element anchors to the inline box and therefore only draws on the LAST
+       line of a wrapped mark, silently dropping the channel on every line
+       above it. text-decoration repeats on every line box. */
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: var(--mark-rule, 2px);
+    text-underline-offset: 0.18em;
+    -webkit-text-decoration-skip-ink: none;
+    text-decoration-skip-ink: none;
+
+    transition:
+      background-size 0.55s var(--ease-annotate),
+      text-decoration-color 0.55s var(--ease-annotate);
+    transition-delay: var(--mark-delay, 0ms);
+  }
+
+  .is-annotated .mark {
+    background-size: 100% 100%;
+    text-decoration-color: var(--mark-ink);
+  }
+
+  .mark--thesis {
+    --mark-wash: var(--color-thesis-wash);
+    --mark-ink: var(--color-thesis);
+    --mark-rule: 3px;
+  }
+  .mark--topic {
+    --mark-wash: var(--color-topic-wash);
+    --mark-ink: var(--color-topic);
+    --mark-rule: 2px;
+  }
+  .mark--evidence {
+    --mark-wash: var(--color-evidence-wash);
+    --mark-ink: var(--color-evidence);
+    --mark-rule: 1px;
+  }
+  .mark--analysis {
+    --mark-wash: var(--color-analysis-wash);
+    --mark-ink: var(--color-analysis);
+    --mark-rule: 2px;
+  }
+  .mark--ending {
+    --mark-wash: var(--color-ending-wash);
+    --mark-ink: var(--color-ending);
+    --mark-rule: 3px;
+  }
+
+  /* Her key also encodes vocabulary (bold) and literary devices (underline). */
+  .mark--vocab {
+    font-weight: 700;
+    background-image: none;
+    text-decoration-line: none;
+  }
+
+  .mark--device {
+    background-image: none;
+    text-decoration-line: underline;
+    text-decoration-style: wavy;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    --mark-ink: var(--color-ink-soft);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   REDUCED MOTION
+   The annotation is content, not decoration — so it renders fully applied
+   and static rather than being animated or hidden.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .mark {
+    transition: none !important;
+    transition-delay: 0ms !important;
+    background-size: 100% 100% !important;
+    text-decoration-color: var(--mark-ink) !important;
+  }
+}

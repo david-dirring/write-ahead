@@ -1,0 +1,340 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { byKind } from '../data/testimonials';
+
+/**
+ * The B2B arm.
+ *
+ * On write-ahead.com this lives at /writing-pd, is not in the primary
+ * navigation, and carries a noindex tag — so a district literacy director
+ * searching for SRSD professional development cannot find it at all. It is a
+ * higher-margin second business being run as an afterthought.
+ */
+const educators = byKind('educator').filter((t) => t.org);
+
+const covers = [
+  'Self-Regulated Strategy Development, taught to fluency',
+  'Tools that raise clarity, impact and depth in student writing',
+  'Implementation that fits the time teachers actually have',
+  'Frameworks for building content knowledge alongside critical thinking',
+  'Social-emotional learning woven into writing instruction',
+  'Mastery of the literacy standards you are already accountable for',
+];
+
+const pdQuotes = [
+  { q: 'My students who disliked writing now just want to write every day. They love it now.', a: 'Allison Lienert', o: 'Teacher, Nashville, TN' },
+  { q: 'This is the best PL I have attended in my 30 year career.', a: 'Deb Rude', o: 'Curriculum Director, Cumberland, RI' },
+  { q: 'Our scores increased unbelievably. Now our entire district uses this approach.', a: 'Deb Mantyla', o: 'Coach, Worcester, MA' },
+];
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Course',
+    name: 'Teach Writing With Evidence-Based Practices',
+    description:
+      'Full-day professional learning for grade 3–8 English and History teachers on Self-Regulated Strategy Development, building social-emotional learning and critical thinking. 12 PDPs.',
+    provider: { '@type': 'EducationalOrganization', name: 'Write Ahead' },
+    hasCourseInstance: {
+      '@type': 'CourseInstance',
+      courseMode: 'Onsite',
+      location: { '@type': 'Place', address: 'Wellesley, MA' },
+      offers: { '@type': 'Offer', price: 435, priceCurrency: 'USD' },
+    },
+  },
+];
+---
+
+<BaseLayout
+  title="Professional learning for schools"
+  description="Full-day SRSD training for grade 3–8 English and History teachers. 12 PDPs, $435, led by Dr. Leslie Laud of Columbia University. Used in 50,000 classrooms."
+  schema={schema}
+>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">For schools &amp; districts</p>
+      <h1>Train your teachers in the method itself</h1>
+      <p class="page-lede">
+        The same pedagogy we teach students is taught to teachers by the person
+        who spent a career developing it. One day, twelve PDPs, and a framework
+        that moves with students from grade to grade — so next year's teacher
+        is not starting from scratch.
+      </p>
+    </div>
+  </section>
+
+  <section class="offer">
+    <div class="wrap offer__grid">
+      <div>
+        <h2>Teach Writing With Evidence-Based Practices</h2>
+        <p class="offer__sub">
+          While Building Social-Emotional Learning &amp; Critical Thinking
+        </p>
+        <ul class="covers">
+          {covers.map((c) => <li>{c}</li>)}
+        </ul>
+      </div>
+
+      <aside class="facts">
+        <dl>
+          <div><dt>For</dt><dd>Grade 3–8 English &amp; History teachers</dd></div>
+          <div><dt>Format</dt><dd>Full day, 8:30 am – 3:00 pm</dd></div>
+          <div><dt>Where</dt><dd>Wellesley, MA</dd></div>
+          <div><dt>Credit</dt><dd>12 PDPs</dd></div>
+          <div class="facts__total"><dt>Cost</dt><dd>$435</dd></div>
+        </dl>
+        <a class="btn btn--primary" href="/contact/">Enquire for your school</a>
+        <p class="facts__lead">
+          Led by <strong>Dr. Leslie Laud, Ed.D.</strong> — Columbia University,
+          author of <em>Releasing Writers</em>.
+        </p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="scale">
+    <div class="wrap">
+      <h2>Already in use at scale</h2>
+      <p class="scale__lede">
+        Roughly 50,000 classrooms, including the entire state of Tennessee, all
+        five New York City boroughs, and district-wide adoption in Worcester and
+        Hopkinton, Massachusetts — in both special education and general
+        education settings.
+      </p>
+
+      <div class="quotes">
+        {
+          pdQuotes.map((t) => (
+            <blockquote>
+              <p>{t.q}</p>
+              <footer>
+                {t.a}
+                <span>{t.o}</span>
+              </footer>
+            </blockquote>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="voices">
+    <div class="wrap">
+      <h2>What literacy leaders say</h2>
+      <ul>
+        {
+          educators.map((t) => (
+            <li>
+              <p>{t.quote}</p>
+              <footer>
+                {t.author}
+                <span>
+                  {t.org}
+                  {t.location ? `, ${t.location}` : ''}
+                </span>
+              </footer>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .offer {
+    padding-block: 1rem 3.5rem;
+  }
+
+  .offer__grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 3rem;
+    align-items: start;
+  }
+
+  h2 {
+    font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.125rem);
+    margin: 0 0 0.4rem;
+  }
+
+  .offer__sub {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    color: var(--color-ink-soft);
+    margin: 0 0 1.5rem;
+  }
+
+  .covers {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .covers li {
+    padding-inline-start: 1.75rem;
+    position: relative;
+    color: var(--color-ink-soft);
+    font-size: 0.9375rem;
+  }
+
+  .covers li::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0.55em;
+    width: 0.75rem;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--color-thesis);
+  }
+
+  .facts {
+    padding: 1.75rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 0.875rem;
+    background: var(--color-paper-sunk);
+  }
+
+  .facts dl {
+    margin: 0 0 1.5rem;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .facts dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.9375rem;
+  }
+
+  .facts dt {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .facts dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 500;
+  }
+
+  .facts__total {
+    border-top: 1px solid var(--color-rule);
+    padding-top: 0.7rem;
+  }
+
+  .facts__total dd {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+
+  .facts .btn {
+    display: block;
+    text-align: center;
+  }
+
+  .facts__lead {
+    font-size: 0.8125rem;
+    color: var(--color-ink-soft);
+    margin: 1rem 0 0;
+    text-align: center;
+  }
+
+  .scale {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    padding-block: 3.5rem;
+  }
+
+  .scale h2 {
+    color: var(--color-paper);
+  }
+
+  .scale__lede {
+    color: color-mix(in srgb, var(--color-paper) 72%, transparent);
+    max-width: 62ch;
+    margin: 0 0 2.5rem;
+  }
+
+  .quotes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+
+  .quotes blockquote {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    border-inline-start: 3px solid var(--color-evidence);
+  }
+
+  .quotes p {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    line-height: 1.45;
+    margin: 0 0 0.75rem;
+  }
+
+  .quotes footer,
+  .voices footer {
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .quotes footer span {
+    font-weight: 400;
+    color: color-mix(in srgb, var(--color-paper) 60%, transparent);
+  }
+
+  .voices {
+    padding-block: 3.5rem 4.5rem;
+  }
+
+  .voices ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    columns: 2;
+    column-gap: 2rem;
+  }
+
+  .voices li {
+    break-inside: avoid;
+    margin-bottom: 1.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 0.75rem;
+  }
+
+  .voices li p {
+    margin: 0 0 0.75rem;
+    font-size: 0.9375rem;
+    color: var(--color-ink);
+  }
+
+  .voices footer span {
+    font-weight: 400;
+    color: var(--color-ink-soft);
+  }
+
+  @media (max-width: 60rem) {
+    .offer__grid,
+    .quotes {
+      grid-template-columns: 1fr;
+    }
+    .voices ul {
+      columns: 1;
+    }
+  }
+</style>

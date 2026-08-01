@@ -1,0 +1,153 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const APPLY =
+  'https://docs.google.com/forms/d/e/1FAIpQLScq6-V2qohgqr1utfp2NZiclxUgIJ5zw3YUyL5r1NK7KhdMQw/viewform';
+
+const looking = [
+  'A strong analytic writer with genuinely excellent grammar',
+  'Someone who loves literature and can make a 12-year-old care about it',
+  'High energy and a real presence on camera',
+  'Formal teaching experience is welcome but not required — we train',
+];
+
+const materials = [
+  'A résumé',
+  'A cover letter',
+  'A three-minute video introducing yourself (tell us your favorite book)',
+  'A color-coded analytic paragraph, under 200 words',
+];
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'JobPosting',
+    title: 'After-School Analytic Writing Instructor',
+    employmentType: 'PART_TIME',
+    jobLocationType: 'TELECOMMUTE',
+    hiringOrganization: { '@type': 'EducationalOrganization', name: 'Write Ahead' },
+    applicantLocationRequirements: { '@type': 'Country', name: 'US' },
+    description:
+      'Teach small-group analytic writing classes live on Zoom to students in grades 4–12, using an evidence-based methodology. Training provided.',
+    baseSalary: {
+      '@type': 'MonetaryAmount',
+      currency: 'USD',
+      value: { '@type': 'QuantitativeValue', minValue: 25, maxValue: 150, unitText: 'HOUR' },
+    },
+  },
+];
+---
+
+<BaseLayout
+  title="Teach with us"
+  description="Write Ahead hires part-time remote analytic writing instructors. $25/hour in training, $40–$150/hour after. Teaching experience welcome but not required."
+  schema={schema}
+>
+  <section class="page-head">
+    <div class="wrap wrap--narrow">
+      <p class="eyebrow">Careers</p>
+      <h1>After-school analytic writing instructor</h1>
+      <p class="page-lede">
+        Remote, part-time, and genuinely well paid once you are trained. You will
+        teach at most six students at a time, which means you will actually know
+        how each of them writes.
+      </p>
+    </div>
+  </section>
+
+  <section class="body">
+    <div class="wrap wrap--narrow">
+      <dl class="terms">
+        <div><dt>Hours</dt><dd>1–5 a week in term; 2–20 a week over summer</dd></div>
+        <div><dt>Where</dt><dd>Remote, on Zoom</dd></div>
+        <div><dt>When</dt><dd>Sunday–Thursday evenings, 4:00–11:00 pm ET</dd></div>
+        <div><dt>Pay</dt><dd>$25/hour in training, then $40–$150/hour</dd></div>
+        <div><dt>Training</dt><dd>6–8 months, paid, co-teaching with the founder</dd></div>
+      </dl>
+
+      <h2>Who we are looking for</h2>
+      <ul class="list">{looking.map((l) => <li>{l}</li>)}</ul>
+
+      <h2>What to send</h2>
+      <ul class="list">{materials.map((m) => <li>{m}</li>)}</ul>
+
+      <a class="btn btn--primary" href={APPLY} rel="external noopener" target="_blank">
+        Apply
+      </a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .body {
+    padding-block: 1rem 5rem;
+  }
+
+  .terms {
+    margin: 0 0 3rem;
+    display: grid;
+    gap: 0.6rem;
+    padding: 1.5rem;
+    border-radius: 0.875rem;
+    background: var(--color-paper-sunk);
+  }
+
+  .terms div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    font-size: 0.9375rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dotted var(--color-rule);
+  }
+
+  .terms div:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .terms dt {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    white-space: nowrap;
+  }
+
+  .terms dd {
+    margin: 0;
+    text-align: right;
+    font-weight: 500;
+  }
+
+  h2 {
+    font-size: 1.375rem;
+    margin: 0 0 1rem;
+  }
+
+  .list {
+    list-style: none;
+    margin: 0 0 2.5rem;
+    padding: 0;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .list li {
+    padding-inline-start: 1.75rem;
+    position: relative;
+    color: var(--color-ink-soft);
+  }
+
+  .list li::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0.6em;
+    width: 0.75rem;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--color-thesis);
+  }
+</style>

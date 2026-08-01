@@ -1,0 +1,157 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SCHOOL_YEAR } from '../data/classes';
+
+/**
+ * 2026–27 calendar, from write-ahead.com/classes/calendar.
+ *
+ * NOTE FOR HANDOFF: the source page reads "Tuesdays through May 125, 2027".
+ * Corrected to May 25 here — the surrounding weekdays make the intent
+ * unambiguous. Flagged in the audit memo rather than silently patched.
+ */
+const days = [
+  { day: 'Sunday', last: 'May 23, 2027', off: ['Sep 6', 'Nov 29', 'Dec 27', 'Jan 3', 'Jan 17', 'Feb 14'] },
+  { day: 'Monday', last: 'May 24, 2027', off: ['Sep 7', 'Nov 23', 'Dec 21', 'Dec 28', 'Jan 18', 'Feb 15'] },
+  { day: 'Tuesday', last: 'May 25, 2027', off: ['Nov 24', 'Dec 22', 'Dec 29', 'Feb 16'] },
+  { day: 'Wednesday', last: 'May 26, 2027', off: ['Nov 25', 'Dec 23', 'Dec 30', 'Feb 17'] },
+  { day: 'Thursday', last: 'May 27, 2027', off: ['Nov 26', 'Dec 24', 'Dec 31', 'Feb 18'] },
+  { day: 'Friday', last: 'May 28, 2027', off: ['Nov 27', 'Dec 25', 'Jan 1', 'Jan 15', 'Feb 19', 'Mar 26'] },
+];
+---
+
+<BaseLayout
+  title="Class calendar"
+  description="The 2026–27 Write Ahead calendar: start and end dates for every weekday, and every week classes do not meet."
+>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">{SCHOOL_YEAR.label} calendar</p>
+      <h1>When classes meet, and when they don't</h1>
+      <p class="page-lede">
+        Classes begin {SCHOOL_YEAR.starts}. Each section runs {SCHOOL_YEAR.classes}
+        weeks. Holiday weeks are already excluded from the count — you are not
+        paying for weeks that do not happen.
+      </p>
+    </div>
+  </section>
+
+  <section class="cal">
+    <div class="wrap">
+      <table>
+        <caption class="sr">2026–27 class calendar by weekday</caption>
+        <thead>
+          <tr>
+            <th scope="col">Classes on</th>
+            <th scope="col">Final class</th>
+            <th scope="col">No class on</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            days.map((d) => (
+              <tr>
+                <th scope="row">{d.day}s</th>
+                <td>{d.last}</td>
+                <td>
+                  <ul>
+                    {d.off.map((o) => (
+                      <li>{o}</li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .cal {
+    padding-block: 1rem 5rem;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  caption.sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  thead th {
+    text-align: left;
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    padding: 0 0 0.75rem;
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  tbody th {
+    text-align: left;
+    font-family: var(--font-ui);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  tbody th,
+  tbody td {
+    padding: 0.9rem 1rem 0.9rem 0;
+    border-bottom: 1px solid var(--color-rule);
+    vertical-align: top;
+  }
+
+  tbody td ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  tbody td li {
+    font-size: 0.8125rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: var(--color-paper-sunk);
+    color: var(--color-ink-soft);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 40rem) {
+    table,
+    thead,
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+    thead {
+      display: none;
+    }
+    tbody tr {
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--color-rule);
+    }
+    tbody th,
+    tbody td {
+      border: 0;
+      padding: 0.15rem 0;
+    }
+  }
+</style>

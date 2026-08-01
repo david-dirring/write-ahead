@@ -1,0 +1,117 @@
+---
+/**
+ * Conversion tracking.
+ *
+ * The audit found Microsoft Clarity, Google gtag and a LinkedIn Insight tag on
+ * write-ahead.com — but NO Meta Pixel. Write Ahead sells to parents, runs a
+ * Facebook page, and cannot retarget a single visitor. That gap is the reason
+ * paid acquisition is not currently a credible offer, and closing it is the
+ * prerequisite for making it one.
+ *
+ * Nothing loads until IDs are supplied, so the concept ships clean and the
+ * demo never pollutes real analytics.
+ */
+
+interface Props {
+  ga4?: string;
+  metaPixel?: string;
+  clarity?: string;
+}
+
+const { ga4, metaPixel, clarity } = Astro.props;
+const enabled = Boolean(ga4 || metaPixel || clarity);
+---
+
+{
+  enabled && (
+    <>
+      {ga4 && (
+        <>
+          <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ga4}`} />
+          <script is:inline define:vars={{ ga4 }}>
+            window.dataLayer = window.dataLayer || [];
+            function gtag() {
+              dataLayer.push(arguments);
+            }
+            window.gtag = gtag;
+            gtag('js', new Date());
+            gtag('config', ga4);
+          </script>
+        </>
+      )}
+
+      {metaPixel && (
+        <script is:inline define:vars={{ metaPixel }}>
+          !(function (f, b, e, v, n, t, s) {
+            if (f.fbq) return;
+            n = f.fbq = function () {
+              n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+            };
+            if (!f._fbq) f._fbq = n;
+            n.push = n;
+            n.loaded = !0;
+            n.version = '2.0';
+            n.queue = [];
+            t = b.createElement(e);
+            t.async = !0;
+            t.src = v;
+            s = b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t, s);
+          })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+          fbq('init', metaPixel);
+          fbq('track', 'PageView');
+        </script>
+      )}
+
+      {clarity && (
+        <script is:inline define:vars={{ clarity }}>
+          (function (c, l, a, r, i, t, y) {
+            c[a] =
+              c[a] ||
+              function () {
+                (c[a].q = c[a].q || []).push(arguments);
+              };
+            t = l.createElement(r);
+            t.async = 1;
+            t.src = 'https://www.clarity.ms/tag/' + i;
+            y = l.getElementsByTagName(r)[0];
+            y.parentNode.insertBefore(t, y);
+          })(window, document, 'clarity', 'script', clarity);
+        </script>
+      )}
+
+      {/*
+        The events that actually matter. Her current setup measures pageviews;
+        it cannot tell her which grade band converts, which weekday sells out,
+        or what a signup is worth — so ad spend would be flying blind.
+      */}
+      <script is:inline>
+        (function () {
+          var send = function (name, params) {
+            if (window.gtag) window.gtag('event', name, params || {});
+            if (window.fbq && name === 'begin_checkout')
+              window.fbq('track', 'InitiateCheckout', params || {});
+          };
+
+          // Enroll intent, from any schedule row or CTA.
+          document.addEventListener('click', function (e) {
+            var el = e.target instanceof Element ? e.target.closest('[data-section]') : null;
+            if (!el) return;
+            send('begin_checkout', {
+              section_id: el.getAttribute('data-section'),
+              checkout_kind: el.getAttribute('data-checkout'),
+            });
+          });
+
+          // Which grade band a parent actually shortlisted.
+          var sel = document.getElementById('section');
+          if (sel) {
+            sel.addEventListener('change', function () {
+              send('select_item', { section_id: sel.value });
+            });
+          }
+        })();
+      </script>
+    </>
+  )
+}

@@ -1,0 +1,305 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Annotated from '../components/Annotated.astro';
+import type { Segment } from '../components/Annotated.astro';
+import { annotationKey } from '../lib/site';
+
+/**
+ * ⚠️ CONTENT HANDOFF NOTE — read before this page goes anywhere near a parent.
+ *
+ * The passages below are EXEMPLARS: written to demonstrate the standard at
+ * each grade, and labeled as such on the page. They are NOT real student
+ * essays and must never be presented as such.
+ *
+ * Write Ahead already publishes genuine student work, marked in these exact
+ * colors, at write-ahead.com/essayexamples. At handoff those real essays
+ * replace these exemplars — the <Annotated> component takes them as-is, and
+ * the only change is swapping this array and the "exemplar" labeling for
+ * per-essay grade attribution.
+ *
+ * Real student writing is far more persuasive than anything written to order.
+ * The reason it is not here yet is consent and provenance, not effort.
+ */
+
+interface Sample {
+  grade: string;
+  prompt: string;
+  segments: Segment[];
+  gain: string;
+}
+
+const samples: Sample[] = [
+  {
+    grade: '4th grade',
+    prompt: "After reading Aesop's 'The Tortoise and the Hare', who is the better racer?",
+    gain: 'A claim, one piece of evidence, and a reason. The whole shape of an essay, in miniature.',
+    segments: [
+      { text: 'The tortoise is the better racer.', mark: 'thesis' },
+      { text: ' ' },
+      { text: 'He never stopped moving, even when he was losing.', mark: 'evidence' },
+      { text: ' ' },
+      { text: 'That means he cared more about finishing than about looking fast.', mark: 'analysis' },
+    ],
+  },
+  {
+    grade: '6th grade',
+    prompt: 'Does Malala Yousafzai argue that education is a right or a weapon?',
+    gain: 'A topic sentence now steers the paragraph, and the evidence is quoted rather than summarized.',
+    segments: [
+      { text: 'Malala treats education as a weapon, not a gift.', mark: 'thesis' },
+      { text: ' ' },
+      { text: 'Her language is deliberately military.', mark: 'topic' },
+      { text: ' ' },
+      { text: 'She calls a book and a pen "our most powerful weapons."', mark: 'evidence' },
+      { text: ' ' },
+      {
+        text: 'Choosing the vocabulary of war forces her audience to hear literacy as a threat to those in power — which is exactly why they tried to silence her.',
+        mark: 'analysis',
+      },
+      { text: ' ' },
+      { text: 'A gift can be refused. A weapon cannot be ignored.', mark: 'ending' },
+    ],
+  },
+  {
+    grade: '9th grade',
+    prompt: "How does Ohashi's floor routine argue against the culture of elite gymnastics?",
+    gain: 'The claim reaches past the subject to a general truth, and the analysis reads intent, not just content.',
+    segments: [
+      {
+        text: 'Ohashi turns the floor routine into an argument that excellence and joy were never opposites.',
+        mark: 'thesis',
+      },
+      { text: ' ' },
+      { text: 'Every choice she makes is a refusal of the sport she came from.', mark: 'topic' },
+      { text: ' ' },
+      { text: 'She smiles at the judges mid-tumble, dances between passes, and lets the crowd in.', mark: 'evidence' },
+      { text: ' ' },
+      {
+        text: 'A sport that had taught her to perform pain is answered, in ninety seconds, by a woman visibly enjoying herself — and the enjoyment is the critique.',
+        mark: 'analysis',
+      },
+      { text: ' ' },
+      { text: 'The perfect ten was the least interesting thing about it.', mark: 'ending' },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Student work, marked up"
+  description="What Write Ahead students actually produce, annotated with the same five colors used in class — thesis, topic sentence, evidence, analysis, ending."
+>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">Student work</p>
+      <h1>What it looks like when it works</h1>
+      <p class="page-lede">
+        The same five parts, at three points along the way. Watch the claim get
+        braver and the analysis get sharper while the underlying structure stays
+        exactly the same.
+      </p>
+    </div>
+  </section>
+
+  <section class="legend">
+    <div class="wrap">
+      <ul>
+        {
+          annotationKey.map((k) => (
+            <li class={`legend__item legend__item--${k.id}`}>{k.label}</li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="samples">
+    <div class="wrap">
+      {
+        samples.map((s) => (
+          <article class="sample">
+            <header>
+              <h2>{s.grade}</h2>
+              <p class="sample__prompt">
+                <span>Prompt</span>
+                {s.prompt}
+              </p>
+            </header>
+            <Annotated segments={s.segments} showLabels={false} />
+            <p class="sample__gain">{s.gain}</p>
+          </article>
+        ))
+      }
+
+      <aside class="provenance">
+        <h2>About these passages</h2>
+        <p>
+          These are exemplars — written to show the standard we teach at each
+          grade, not the work of a named student. Write Ahead publishes genuine
+          annotated student essays, with grade attribution, and those will
+          replace these here.
+        </p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="tail">
+    <div class="wrap">
+      <h2>Your child's writing, in a term</h2>
+      <p>Six students per class. No homework. Thirty-four weeks.</p>
+      <a class="btn btn--primary" href="/classes/school-year/">Find a class</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .legend {
+    border-block: 1px solid var(--color-rule);
+    background: var(--color-paper-sunk);
+    padding-block: 1rem;
+  }
+
+  .legend ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .legend__item {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding-inline-start: 1.4rem;
+    position: relative;
+    color: var(--color-ink-soft);
+  }
+
+  .legend__item::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    top: 50%;
+    translate: 0 -50%;
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 3px;
+    background: var(--wash);
+    border: 2px solid var(--ink);
+  }
+
+  .legend__item--thesis {
+    --wash: var(--color-thesis-wash);
+    --ink: var(--color-thesis);
+  }
+  .legend__item--topic {
+    --wash: var(--color-topic-wash);
+    --ink: var(--color-topic);
+  }
+  .legend__item--evidence {
+    --wash: var(--color-evidence-wash);
+    --ink: var(--color-evidence);
+  }
+  .legend__item--analysis {
+    --wash: var(--color-analysis-wash);
+    --ink: var(--color-analysis);
+  }
+  .legend__item--ending {
+    --wash: var(--color-ending-wash);
+    --ink: var(--color-ending);
+  }
+
+  .samples {
+    padding-block: 3rem 4rem;
+  }
+
+  .sample {
+    max-width: 46rem;
+    margin: 0 auto 3.5rem;
+    padding-bottom: 3.5rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .sample header {
+    margin-bottom: 1.75rem;
+  }
+
+  .sample h2 {
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-thesis);
+    margin: 0 0 0.6rem;
+  }
+
+  .sample__prompt {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--color-ink-soft);
+    padding-inline-start: 1rem;
+    border-inline-start: 3px solid var(--color-rule);
+  }
+
+  .sample__prompt span {
+    display: block;
+    font-family: var(--font-ui);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    margin-bottom: 0.2rem;
+  }
+
+  .sample__gain {
+    margin: 1.75rem 0 0;
+    font-size: 0.9375rem;
+    color: var(--color-ink-soft);
+    font-style: italic;
+  }
+
+  .provenance {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 1.5rem;
+    border-radius: 0.75rem;
+    background: var(--color-paper-sunk);
+    border: 1px solid var(--color-rule);
+  }
+
+  .provenance h2 {
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem;
+  }
+
+  .provenance p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+  }
+
+  .tail {
+    background: var(--color-paper-sunk);
+    border-top: 1px solid var(--color-rule);
+    padding-block: 4rem;
+    text-align: center;
+  }
+
+  .tail h2 {
+    font-size: 2rem;
+    margin: 0 0 0.75rem;
+  }
+
+  .tail p {
+    color: var(--color-ink-soft);
+    margin: 0 auto 1.75rem;
+  }
+</style>

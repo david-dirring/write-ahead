@@ -1,0 +1,544 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Annotated from '../components/Annotated.astro';
+import type { Segment } from '../components/Annotated.astro';
+import { site, proof } from '../lib/site';
+
+/**
+ * Demonstration passage.
+ *
+ * Written to show the framework's five elements, in the style of the
+ * Aesop/mythology prompts Write Ahead actually uses. Deliberately NOT
+ * presented as a specific student's essay — real student work lives on
+ * /student-work/, attributed by grade, exactly as on her current site.
+ */
+const passage: Segment[] = [
+  { text: 'The tortoise wins because persistence beats raw talent.', mark: 'thesis' },
+  { text: ' ' },
+  { text: "Aesop makes the hare's confidence his undoing.", mark: 'topic' },
+  { text: ' ' },
+  {
+    text: 'The hare "lay down to take a nap" while the tortoise "never stopped for a moment."',
+    mark: 'evidence',
+  },
+  { text: ' ' },
+  {
+    text: 'The nap is the whole argument — talent that rests is overtaken by effort that does not.',
+    mark: 'analysis',
+  },
+  { text: ' ' },
+  { text: 'The race was never about speed.', mark: 'ending' },
+];
+
+const stats = [
+  { value: `${proof.studies}+`, label: 'empirical studies behind the method' },
+  { value: proof.classrooms.toLocaleString(), label: 'classrooms using it worldwide' },
+  { value: `${proof.studentsImproved}%`, label: 'of students say their writing improved' },
+  { value: String(proof.maxClassSize), label: 'students per instructor, maximum' },
+];
+
+const steps = [
+  {
+    n: '01',
+    title: 'They read something worth arguing about',
+    body: 'Malala. A gymnastics routine. Greek myths. The topic earns their attention first — the framework arrives second.',
+  },
+  {
+    n: '02',
+    title: 'They see the parts, named',
+    body: 'Thesis, evidence, analysis, ending. Every element gets a name, a color, and a rule for when it is doing its job.',
+  },
+  {
+    n: '03',
+    title: 'They watch it built, then build it',
+    body: 'The instructor writes in front of them, thinking out loud. Then the student writes, in a shared doc, with the instructor reading over their shoulder.',
+  },
+  {
+    n: '04',
+    title: 'They finish before they log off',
+    body: 'No homework. Ever. The most useful learning happens while someone who knows what to look for is watching.',
+  },
+];
+
+const bands = [
+  { grades: '4th', price: 1580, note: '45-minute classes', href: '/classes/school-year/#grade-4' },
+  { grades: '5th–8th', price: 1720, note: '60-minute classes', href: '/classes/school-year/#grade-5' },
+  {
+    grades: '9th–12th',
+    price: 1920,
+    note: 'includes feedback on school essays',
+    href: '/classes/school-year/#grade-9',
+  },
+];
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: site.name,
+    url: 'https://www.write-ahead.com',
+  },
+];
+---
+
+<BaseLayout
+  title="Live online essay writing, grades 4–12"
+  description="Small-group essay writing for grades 4–12, live online. A method backed by 100+ studies and used in 50,000 classrooms. Six students per class, no homework."
+  schema={schema}
+>
+  <!-- ───────────────────────────── HERO ───────────────────────────── -->
+  <section class="hero">
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow">After-school &amp; summer · Grades {site.gradeRange} · Live on Zoom</p>
+        <h1>
+          Every strong essay has five moving parts.<br />
+          <em>We teach all five.</em>
+        </h1>
+        <p class="lede">
+          Most children are told to "add more detail" and left to guess what that
+          means. We name every part of an argument, show them what each one does,
+          and coach them until they can do it without us.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="/classes/school-year/">Find your child's class</a>
+          <a class="btn btn--ghost" href="/method/">See how it works</a>
+        </div>
+      </div>
+
+      <figure class="hero__demo">
+        <figcaption>An analytic paragraph, marked the way we teach it</figcaption>
+        <Annotated segments={passage} />
+      </figure>
+    </div>
+  </section>
+
+  <!-- ──────────────────────────── PROOF ───────────────────────────── -->
+  <section class="proof" aria-label="Evidence behind the program">
+    <div class="wrap proof__grid">
+      {
+        stats.map((s) => (
+          <div class="stat">
+            <span class="stat__value">{s.value}</span>
+            <span class="stat__label">{s.label}</span>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- ──────────────────────────── METHOD ──────────────────────────── -->
+  <section class="section">
+    <div class="wrap">
+      <p class="eyebrow eyebrow--center">What a class actually looks like</p>
+      <h2 class="section__title">Writing is coached the way a sport is coached</h2>
+      <p class="section__lede">
+        Nobody learns a backhand from a lecture. They learn it from a
+        demonstration, a drill, and someone watching closely enough to correct
+        the grip. Writing is no different — it has simply, until recently, been
+        taught as though it were.
+      </p>
+
+      <ol class="steps">
+        {
+          steps.map((s) => (
+            <li class="step">
+              <span class="step__n">{s.n}</span>
+              <h3>{s.title}</h3>
+              <p>{s.body}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- ────────────────────────── GRADE ROUTER ──────────────────────── -->
+  <section class="section section--sunk">
+    <div class="wrap">
+      <p class="eyebrow eyebrow--center">2026–27 school year</p>
+      <h2 class="section__title">Find the right class</h2>
+      <p class="section__lede">
+        One class a week for 34 weeks, from August 30 through late May. Six
+        students per instructor, no exceptions.
+      </p>
+
+      <div class="bands">
+        {
+          bands.map((b) => (
+            <a class="band" href={b.href}>
+              <span class="band__grades">{b.grades} grade</span>
+              <span class="band__price">
+                ${b.price.toLocaleString()}
+                <span class="band__per">/ year</span>
+              </span>
+              <span class="band__note">{b.note}</span>
+              <span class="band__go">See times →</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ──────────────────────────── QUOTE ───────────────────────────── -->
+  <section class="section">
+    <div class="wrap">
+      <blockquote class="quote">
+        <p>
+          They reported having a great time during their sessions <em>and</em> said
+          they learned more in one week than all last year in writing.
+        </p>
+        <footer>Mom of 7th-grade twins · Orlando, FL</footer>
+      </blockquote>
+      <p class="quote__more"><a href="/results/">Read what other parents say →</a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .wrap {
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  .eyebrow {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    margin: 0 0 1rem;
+  }
+  .eyebrow--center {
+    text-align: center;
+  }
+
+  /* --- Hero ------------------------------------------------------------- */
+  .hero {
+    padding-block: clamp(3rem, 7vw, 6rem);
+  }
+
+  .hero__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4rem);
+    margin: 0 0 1.25rem;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--color-thesis);
+  }
+
+  .lede {
+    font-size: 1.1875rem;
+    color: var(--color-ink-soft);
+    max-width: 46ch;
+    margin: 0 0 2rem;
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .btn {
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 0.8rem 1.6rem;
+    border-radius: 999px;
+    text-decoration: none;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .btn--primary {
+    background: var(--color-thesis);
+    color: var(--color-paper);
+  }
+  .btn--primary:hover {
+    background: color-mix(in srgb, var(--color-thesis) 85%, black);
+  }
+
+  .btn--ghost {
+    color: var(--color-ink);
+    border: 2px solid var(--color-rule);
+  }
+  .btn--ghost:hover {
+    border-color: var(--color-ink);
+  }
+
+  .hero__demo {
+    margin: 0;
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: 1rem;
+    box-shadow:
+      0 1px 2px rgb(26 24 21 / 0.04),
+      0 12px 32px -12px rgb(26 24 21 / 0.12);
+  }
+
+  .hero__demo figcaption {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  /* --- Proof bar --------------------------------------------------------- */
+  .proof {
+    border-block: 1px solid var(--color-rule);
+    background: var(--color-paper-sunk);
+    padding-block: 2.5rem;
+  }
+
+  .proof__grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2rem;
+  }
+
+  .stat {
+    display: grid;
+    gap: 0.4rem;
+    text-align: center;
+  }
+
+  .stat__value {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.5rem + 1.8vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1;
+    color: var(--color-thesis);
+  }
+
+  .stat__label {
+    font-family: var(--font-ui);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--color-ink-soft);
+    max-width: 22ch;
+    margin-inline: auto;
+  }
+
+  /* --- Sections ---------------------------------------------------------- */
+  .section {
+    padding-block: clamp(3.5rem, 7vw, 6rem);
+  }
+
+  .section--sunk {
+    background: var(--color-paper-sunk);
+    border-block: 1px solid var(--color-rule);
+  }
+
+  .section__title {
+    font-size: clamp(1.875rem, 1.3rem + 2.2vw, 3rem);
+    text-align: center;
+    margin: 0 0 1rem;
+  }
+
+  .section__lede {
+    font-size: 1.125rem;
+    color: var(--color-ink-soft);
+    text-align: center;
+    max-width: 58ch;
+    margin: 0 auto 3rem;
+  }
+
+  /* --- Steps ------------------------------------------------------------- */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step {
+    border-top: 3px solid var(--color-rule);
+    padding-top: 1.25rem;
+  }
+
+  .step:nth-child(1) {
+    border-color: var(--color-thesis);
+  }
+  .step:nth-child(2) {
+    border-color: var(--color-evidence);
+  }
+  .step:nth-child(3) {
+    border-color: var(--color-analysis);
+  }
+  .step:nth-child(4) {
+    border-color: var(--color-ending);
+  }
+
+  .step__n {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--color-ink-soft);
+  }
+
+  .step h3 {
+    font-size: 1.25rem;
+    margin: 0.5rem 0 0.6rem;
+  }
+
+  .step p {
+    font-size: 0.9375rem;
+    color: var(--color-ink-soft);
+    margin: 0;
+  }
+
+  /* --- Grade bands -------------------------------------------------------- */
+  .bands {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+  }
+
+  .band {
+    display: grid;
+    gap: 0.4rem;
+    padding: 1.75rem;
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: 0.875rem;
+    text-decoration: none;
+    color: var(--color-ink);
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .band:hover {
+    transform: translateY(-3px);
+    border-color: var(--color-thesis);
+    box-shadow: 0 16px 32px -18px rgb(26 24 21 / 0.25);
+  }
+
+  .band__grades {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .band__price {
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .band__per {
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--color-ink-soft);
+  }
+
+  .band__note {
+    font-size: 0.9375rem;
+    color: var(--color-ink-soft);
+  }
+
+  .band__go {
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--color-thesis);
+    margin-top: 0.5rem;
+  }
+
+  /* --- Quote -------------------------------------------------------------- */
+  .quote {
+    margin: 0 auto;
+    max-width: 44ch;
+    text-align: center;
+  }
+
+  .quote p {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
+    line-height: 1.35;
+    margin: 0 0 1.25rem;
+  }
+
+  .quote em {
+    font-style: normal;
+    background: linear-gradient(var(--color-evidence-wash), var(--color-evidence-wash));
+    background-repeat: no-repeat;
+    padding: 0.05em 0.15em;
+    border-radius: 0.15em;
+  }
+
+  .quote footer {
+    font-family: var(--font-ui);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .quote__more {
+    text-align: center;
+    margin: 2rem 0 0;
+  }
+
+  .quote__more a {
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-thesis);
+    text-decoration: none;
+  }
+  .quote__more a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  /* --- Responsive ---------------------------------------------------------- */
+  @media (max-width: 64rem) {
+    .hero__grid {
+      grid-template-columns: 1fr;
+    }
+    .steps {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .proof__grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .bands {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 34rem) {
+    .steps {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

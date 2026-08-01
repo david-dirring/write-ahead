@@ -1,0 +1,208 @@
+---
+/**
+ * The core brand primitive.
+ *
+ * Renders a passage of writing with Write Ahead's own annotation key applied —
+ * thesis green, evidence gold, analysis orange, and so on. The highlighter
+ * sweeps in when the block scrolls into view.
+ *
+ * This is the component the entire site is built around: it appears in the
+ * hero, on /method/, and throughout /student-work/. It is the pedagogy made
+ * visible, which is exactly what her current site buries at the bottom of a
+ * plain-text page.
+ *
+ * Usage:
+ *   <Annotated segments={[
+ *     { text: 'Odysseus survives by cunning, not strength.', mark: 'thesis' },
+ *     { text: ' When the Cyclops traps him, ' },
+ *     { text: 'he calls himself "Nobody."', mark: 'evidence' },
+ *   ]} />
+ */
+import type { AnnotationId } from '../lib/site';
+
+export interface Segment {
+  text: string;
+  /** Omit for unmarked connective prose. */
+  mark?: AnnotationId | 'vocab' | 'device';
+}
+
+interface Props {
+  segments: Segment[];
+  /** Marginal labels naming each element. The non-color meaning channel. */
+  showLabels?: boolean;
+  /** Delay between each mark sweeping in, in ms. 0 = all at once. */
+  stagger?: number;
+  class?: string;
+}
+
+const {
+  segments,
+  showLabels = true,
+  stagger = 260,
+  class: className = '',
+} = Astro.props;
+
+const LABELS: Record<string, string> = {
+  thesis: 'Thesis',
+  topic: 'Topic sentence',
+  evidence: 'Evidence',
+  analysis: 'Analysis',
+  ending: 'Ending',
+  vocab: 'Strong vocabulary',
+  device: 'Literary device',
+};
+
+// Stagger only counts marked segments, so unmarked prose doesn't create gaps.
+let markIndex = -1;
+const prepared = segments.map((seg) => {
+  if (seg.mark) markIndex += 1;
+  return { ...seg, delay: seg.mark ? markIndex * stagger : 0 };
+});
+
+// Ordered, de-duplicated list of the elements actually used in this passage.
+const used = [...new Set(prepared.filter((s) => s.mark).map((s) => s.mark!))];
+---
+
+<div class:list={['annotated', className]} data-annotated>
+  <p class="annotated__prose">
+    {
+      prepared.map(({ text, mark, delay }) =>
+        mark ? (
+          <span
+            class={`mark mark--${mark}`}
+            style={`--mark-delay:${delay}ms`}
+            aria-label={`${LABELS[mark]}: ${text}`}
+          >
+            {text}
+          </span>
+        ) : (
+          <span>{text}</span>
+        )
+      )
+    }
+  </p>
+
+  {
+    showLabels && used.length > 0 && (
+      <ul class="annotated__legend" aria-label="Elements marked in this passage">
+        {used.map((mark, i) => (
+          <li style={`--mark-delay:${i * stagger}ms`}>
+            <span class={`annotated__swatch annotated__swatch--${mark}`} aria-hidden="true" />
+            {LABELS[mark]}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</div>
+
+<style>
+  .annotated {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .annotated__prose {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 1rem + 1.1vw, 1.875rem);
+    /* Generous leading: when most of a passage is highlighted, tight lines
+       turn the annotation into an unreadable block of color. */
+    line-height: 1.95;
+    word-spacing: 0.02em;
+  }
+
+  /* Keep adjacent marks from fusing into one wall of highlighter. */
+  .annotated__prose :global(.mark + .mark),
+  .annotated__prose :global(span + .mark) {
+    margin-inline-start: 0.12em;
+  }
+
+  .annotated__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .annotated__legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* The legend does NOT fade in.
+     It used to, and axe was right to fail it: text animating up from zero
+     opacity is genuinely unreadable while it travels, and any reader who
+     lands mid-transition gets nothing. The staggered sweep across the marks
+     is the effect worth having; on a five-item key it bought nothing and
+     cost legibility. The legend is the decoder for the whole system — it
+     should be readable the instant the page is. */
+
+  .annotated__swatch {
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 3px;
+    flex: none;
+  }
+
+  .annotated__swatch--thesis {
+    background: var(--color-thesis-wash);
+    border: 2px solid var(--color-thesis);
+  }
+  .annotated__swatch--topic {
+    background: var(--color-topic-wash);
+    border: 2px solid var(--color-topic);
+  }
+  .annotated__swatch--evidence {
+    background: var(--color-evidence-wash);
+    border: 1px solid var(--color-evidence);
+  }
+  .annotated__swatch--analysis {
+    background: var(--color-analysis-wash);
+    border: 2px solid var(--color-analysis);
+  }
+  .annotated__swatch--ending {
+    background: var(--color-ending-wash);
+    border: 3px solid var(--color-ending);
+  }
+  .annotated__swatch--vocab,
+  .annotated__swatch--device {
+    background: var(--color-paper-sunk);
+    border: 1px solid var(--color-ink-soft);
+  }
+
+</style>
+
+<script>
+  // Reveal each annotated block once, when it enters the viewport.
+  //
+  // Reduced-motion users get the fully-annotated state immediately — the
+  // annotation carries meaning, so it must never be withheld or animated
+  // for anyone who has asked the system to stop moving things.
+  const blocks = document.querySelectorAll<HTMLElement>('[data-annotated]');
+  const stillness = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (stillness.matches || !('IntersectionObserver' in window)) {
+    blocks.forEach((b) => b.classList.add('is-annotated'));
+  } else {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add('is-annotated');
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.35, rootMargin: '0px 0px -10% 0px' }
+    );
+    blocks.forEach((b) => observer.observe(b));
+  }
+</script>

@@ -1,0 +1,262 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { programs } from '../../data/programs';
+import { schoolYear, SCHOOL_YEAR } from '../../data/classes';
+
+const minSY = Math.min(...schoolYear.map((s) => s.price));
+
+/**
+ * The signature program is listed first and given its own card treatment —
+ * on the live site it competes for attention with five other lines and a
+ * parent has to guess which one is the main thing.
+ */
+const cards = [
+  {
+    href: '/classes/school-year/',
+    kicker: 'Signature program',
+    title: 'School-year analytic writing',
+    promise: `${SCHOOL_YEAR.classes} weekly classes. The full arc, from thesis to finished essay.`,
+    grades: 'Grades 4–12',
+    price: `From $${minSY.toLocaleString()} for the year`,
+    feature: true,
+  },
+  ...programs.map((p) => ({
+    href: `/classes/${p.slug}/`,
+    kicker: p.nav,
+    title: p.title,
+    promise: p.promise,
+    grades: p.offerings[0].grades,
+    price:
+      p.offerings[0].priceFrom > 0
+        ? `From $${Math.min(...p.offerings.map((o) => o.priceFrom)).toLocaleString()}`
+        : 'Pricing on request',
+    feature: false,
+  })),
+];
+---
+
+<BaseLayout
+  title="Classes & tuition"
+  description="Every Write Ahead program in one place: school-year writing, summer, college essays, AP and SSAT/ISEE prep — with tuition shown up front."
+>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">Classes</p>
+      <h1>Every class, and what it costs</h1>
+      <p class="page-lede">
+        Six students per instructor across every program. Live on Zoom, taught
+        by someone who has done this before. Prices are the whole price.
+      </p>
+    </div>
+  </section>
+
+  <section class="grid-wrap">
+    <div class="wrap">
+      <div class="grid">
+        {
+          cards.map((c) => (
+            <a class:list={['card', c.feature && 'card--feature']} href={c.href}>
+              <span class="card__kicker">{c.kicker}</span>
+              <h2>{c.title}</h2>
+              <p class="card__promise">{c.promise}</p>
+              <dl class="card__facts">
+                <div>
+                  <dt>Who</dt>
+                  <dd>{c.grades}</dd>
+                </div>
+                <div>
+                  <dt>Tuition</dt>
+                  <dd>{c.price}</dd>
+                </div>
+              </dl>
+              <span class="card__go">See the schedule →</span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="tail">
+    <div class="wrap">
+      <h2>Not sure where your child belongs?</h2>
+      <p>
+        Placement is by writing level, not just age. Tell us a little about them
+        and we will point you to the right class — or tell you plainly if this is
+        not the right year for it.
+      </p>
+      <a class="btn btn--primary" href="/contact/">Ask about placement</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .grid-wrap {
+    padding-block: 1rem 4rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+  }
+
+  .card {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+    padding: 1.75rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 0.875rem;
+    background: var(--color-paper);
+    text-decoration: none;
+    color: var(--color-ink);
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: var(--color-thesis);
+    box-shadow: 0 16px 32px -18px rgb(26 24 21 / 0.22);
+  }
+
+  /* The signature program gets the full width and the brand color —
+     no guessing which one is the main event. */
+  .card--feature {
+    grid-column: 1 / -1;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    border-color: var(--color-ink);
+  }
+
+  .card--feature:hover {
+    border-color: var(--color-thesis);
+  }
+
+  .card__kicker {
+    font-family: var(--font-ui);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .card--feature .card__kicker {
+    color: var(--color-evidence-wash);
+  }
+
+  .card h2 {
+    font-size: 1.375rem;
+    margin: 0;
+  }
+
+  .card--feature h2 {
+    font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem);
+    max-width: 20ch;
+  }
+
+  .card__promise {
+    margin: 0;
+    font-size: 0.9375rem;
+    color: var(--color-ink-soft);
+    max-width: 42ch;
+  }
+
+  .card--feature .card__promise {
+    color: color-mix(in srgb, var(--color-paper) 75%, transparent);
+    font-size: 1.0625rem;
+  }
+
+  .card__facts {
+    margin: 0.5rem 0 0;
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .card--feature .card__facts {
+    grid-template-columns: repeat(2, max-content);
+    gap: 2.5rem;
+  }
+
+  .card__facts div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.875rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px dotted var(--color-rule);
+  }
+
+  .card--feature .card__facts div {
+    display: grid;
+    gap: 0.15rem;
+    border-bottom: 0;
+  }
+
+  .card__facts dt {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+  }
+
+  .card--feature .card__facts dt {
+    color: color-mix(in srgb, var(--color-paper) 55%, transparent);
+  }
+
+  .card__facts dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .card__go {
+    font-family: var(--font-ui);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-thesis);
+    margin-top: 0.4rem;
+  }
+
+  .card--feature .card__go {
+    color: var(--color-evidence-wash);
+  }
+
+  .tail {
+    background: var(--color-paper-sunk);
+    border-top: 1px solid var(--color-rule);
+    padding-block: 4rem;
+    text-align: center;
+  }
+
+  .tail h2 {
+    font-size: 2rem;
+    margin: 0 0 0.75rem;
+  }
+
+  .tail p {
+    color: var(--color-ink-soft);
+    max-width: 54ch;
+    margin: 0 auto 1.75rem;
+  }
+
+  @media (max-width: 60rem) {
+    .grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+    .card--feature .card__facts {
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+  }
+</style>

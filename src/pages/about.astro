@@ -1,0 +1,145 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { team } from '../data/team';
+import { site } from '../lib/site';
+
+const yearsRunning = 2026 - site.foundedYear;
+---
+
+<BaseLayout
+  title="About Write Ahead"
+  description="Founded in 2018 in Wellesley, MA. Write Ahead teaches analytic writing to grades 4–12 using SRSD, advised by Dr. Leslie Laud of Columbia University."
+>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">About</p>
+      <h1>Small classes, a real method, {yearsRunning} years of practice</h1>
+      <p class="page-lede">
+        Write Ahead began in {site.foundedYear} in {site.locality}, {site.region},
+        on a straightforward premise: learning to build a clear argument can be
+        both effective and genuinely enjoyable — provided it is taught with a
+        method that has been tested.
+      </p>
+    </div>
+  </section>
+
+  <section class="team">
+    <div class="wrap">
+      <h2>Who teaches your child</h2>
+      <ul class="people">
+        {
+          team.map((p) => (
+            <li class="person">
+              <div class="person__head">
+                <h3>{p.name}</h3>
+                <p class="person__role">{p.role}</p>
+                <ul class="person__creds">
+                  {p.credentials.map((c) => (
+                    <li>{c}</li>
+                  ))}
+                </ul>
+              </div>
+              <p class="person__bio">{p.bio}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="hiring">
+    <div class="wrap">
+      <h2>We are usually hiring</h2>
+      <p>
+        We look for strong analytic writers with excellent grammar, a love of
+        literature and an engaging presence. Formal teaching experience is not
+        required — we train.
+      </p>
+      <a class="btn btn--ghost" href="/careers/">See the role</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .team {
+    padding-block: 2rem 4rem;
+  }
+
+  h2 {
+    font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);
+    margin: 0 0 2rem;
+  }
+
+  .people {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .person {
+    display: grid;
+    grid-template-columns: 18rem 1fr;
+    gap: 1rem 3rem;
+    padding: 1.75rem 0;
+    border-top: 1px solid var(--color-rule);
+    align-items: start;
+  }
+
+  .person:last-child {
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .person h3 {
+    font-size: 1.25rem;
+    margin: 0 0 0.2rem;
+  }
+
+  .person__role {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-thesis);
+    margin: 0 0 0.6rem;
+  }
+
+  .person__creds {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .person__creds li {
+    font-size: 0.8125rem;
+    color: var(--color-ink-soft);
+  }
+
+  .person__bio {
+    margin: 0;
+    color: var(--color-ink-soft);
+    max-width: 62ch;
+  }
+
+  .hiring {
+    background: var(--color-paper-sunk);
+    border-top: 1px solid var(--color-rule);
+    padding-block: 4rem;
+    text-align: center;
+  }
+
+  .hiring p {
+    color: var(--color-ink-soft);
+    max-width: 52ch;
+    margin: -1rem auto 1.75rem;
+  }
+
+  @media (max-width: 52rem) {
+    .person {
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+  }
+</style>

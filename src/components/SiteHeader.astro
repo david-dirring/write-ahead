@@ -1,0 +1,161 @@
+---
+import { site } from '../lib/site';
+
+const nav = [
+  { href: '/classes/', label: 'Classes' },
+  { href: '/method/', label: 'The Method' },
+  { href: '/student-work/', label: 'Student Work' },
+  { href: '/results/', label: 'Results' },
+  { href: '/about/', label: 'About' },
+];
+
+const path = Astro.url.pathname;
+const isCurrent = (href: string) => path === href || path.startsWith(href);
+---
+
+<header class="hdr">
+  <div class="hdr__inner">
+    <a href="/" class="hdr__brand" aria-label={`${site.name} — home`}>
+      <span class="hdr__mark" aria-hidden="true"></span>
+      <span class="hdr__name">Write&nbsp;Ahead</span>
+    </a>
+
+    <nav class="hdr__nav" aria-label="Primary">
+      <ul>
+        {
+          nav.map(({ href, label }) => (
+            <li>
+              <a href={href} aria-current={isCurrent(href) ? 'page' : undefined}>
+                {label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <a class="hdr__cta" href="/enroll/">Enroll</a>
+  </div>
+</header>
+
+<style>
+  .hdr {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--color-paper) 88%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .hdr__inner {
+    max-width: 76rem;
+    margin-inline: auto;
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .hdr__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-decoration: none;
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    flex: none;
+  }
+
+  /* The five annotation colors, stacked — the brand mark is the method. */
+  .hdr__mark {
+    width: 0.5rem;
+    height: 1.6rem;
+    border-radius: 2px;
+    background: linear-gradient(
+      var(--color-thesis) 0 20%,
+      var(--color-topic) 20% 40%,
+      var(--color-evidence) 40% 60%,
+      var(--color-analysis) 60% 80%,
+      var(--color-ending) 80% 100%
+    );
+  }
+
+  .hdr__nav {
+    margin-inline-start: auto;
+  }
+
+  .hdr__nav ul {
+    display: flex;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .hdr__nav a {
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--color-ink-soft);
+    text-decoration: none;
+    padding-block: 0.35rem;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+
+  .hdr__nav a:hover {
+    color: var(--color-ink);
+  }
+
+  .hdr__nav a[aria-current='page'] {
+    color: var(--color-thesis);
+    border-bottom-color: var(--color-thesis);
+  }
+
+  .hdr__cta {
+    flex: none;
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    padding: 0.55rem 1.15rem;
+    border-radius: 999px;
+    background: var(--color-thesis);
+    color: var(--color-paper);
+    text-decoration: none;
+    transition: background 0.2s ease;
+  }
+
+  .hdr__cta:hover {
+    background: color-mix(in srgb, var(--color-thesis) 85%, black);
+  }
+
+  /* Below the fold on small screens the nav collapses to a scroll strip —
+     no JS, no hamburger, nothing to break. */
+  @media (max-width: 60rem) {
+    .hdr__inner {
+      flex-wrap: wrap;
+      gap: 0.75rem 1rem;
+    }
+    .hdr__nav {
+      order: 3;
+      width: 100%;
+      margin-inline-start: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .hdr__nav::-webkit-scrollbar {
+      display: none;
+    }
+    .hdr__nav ul {
+      gap: 1.25rem;
+      padding-bottom: 0.25rem;
+    }
+    .hdr__cta {
+      margin-inline-start: auto;
+    }
+  }
+</style>

@@ -1,0 +1,277 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { byKind, reach } from '../data/testimonials';
+import { proof } from '../lib/site';
+
+const parents = byKind('parent');
+const students = byKind('student');
+const educators = byKind('educator');
+
+/**
+ * Review markup.
+ *
+ * Her live site publishes 19 testimonials and gets nothing from them in
+ * search — no Review, no AggregateRating, no rich results. We only mark up
+ * the quotes that carry a named or clearly-attributed author, and we do NOT
+ * invent star ratings: nobody left a numeric score, so claiming one would be
+ * fabricating structured data.
+ *
+ * Only two of the nineteen quotes carry a date, and both are month-precision
+ * ("Mar 2024"), so datePublished is emitted only where we can express it
+ * correctly as ISO 8601 year-month.
+ */
+const MONTHS: Record<string, string> = {
+  Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06',
+  Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12',
+};
+
+function isoMonth(date?: string): string | undefined {
+  if (!date) return undefined;
+  const [mon, year] = date.split(' ');
+  const mm = MONTHS[mon];
+  return mm && /^\d{4}$/.test(year ?? '') ? `${year}-${mm}` : undefined;
+}
+
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'EducationalOrganization',
+    name: 'Write Ahead',
+    url: 'https://www.write-ahead.com',
+    review: [...parents, ...students, ...educators].map((t) => {
+      const published = isoMonth(t.date);
+      return {
+        '@type': 'Review',
+        reviewBody: t.quote,
+        author: { '@type': 'Person', name: t.author },
+        ...(published ? { datePublished: published } : {}),
+      };
+    }),
+  },
+];
+---
+
+<BaseLayout
+  title="What families say"
+  description="Parents, students and school literacy leaders on what changed after Write Ahead — in their own words, from Wellesley to Irvine to Orlando."
+  schema={schema}
+>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">Results</p>
+      <h1>What changes, in their words</h1>
+      <p class="page-lede">
+        {proof.studentsImproved}% of students say their writing improved after a
+        class. Here is what that looks like from the other side of the screen.
+      </p>
+    </div>
+  </section>
+
+  <section class="reach">
+    <div class="wrap">
+      <p class="reach__label">Families have come to us from</p>
+      <ul class="reach__list">
+        {reach.map((place) => <li>{place}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Parents</h2>
+      <div class="cards">
+        {
+          parents.map((t) => (
+            <blockquote class="card">
+              <p>{t.quote}</p>
+              <footer>
+                {t.author}
+                {t.location && <span>{t.location}</span>}
+              </footer>
+            </blockquote>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="block block--sunk">
+    <div class="wrap">
+      <h2>Students</h2>
+      <div class="cards cards--tight">
+        {
+          students.map((t) => (
+            <blockquote class="card">
+              <p>{t.quote}</p>
+              <footer>
+                {t.author}
+                {t.location && <span>{t.location}</span>}
+              </footer>
+            </blockquote>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Teachers and school leaders</h2>
+      <p class="block__lede">
+        The same method is used in schools and districts — including Hunter
+        College Schools, the NYC Department of Education, and Brooklyn Friends
+        School.
+      </p>
+      <div class="cards">
+        {
+          educators.map((t) => (
+            <blockquote class="card">
+              <p>{t.quote}</p>
+              <footer>
+                {t.author}
+                {t.org && <span>{t.org}</span>}
+                {t.location && <span>{t.location}</span>}
+              </footer>
+            </blockquote>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="tail">
+    <div class="wrap">
+      <h2>See the work itself</h2>
+      <p>
+        Testimonials are easy to write. Annotated student essays are harder to
+        argue with.
+      </p>
+      <a class="btn btn--primary" href="/student-work/">Read student essays</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .reach {
+    border-block: 1px solid var(--color-rule);
+    background: var(--color-paper-sunk);
+    padding-block: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .reach__label {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    margin: 0 0 0.6rem;
+  }
+
+  .reach__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .reach__list li {
+    font-family: var(--font-ui);
+    font-size: 0.875rem;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 999px;
+    background: var(--color-paper);
+  }
+
+  .block {
+    padding-block: 3rem;
+  }
+
+  .block--sunk {
+    background: var(--color-paper-sunk);
+    border-block: 1px solid var(--color-rule);
+  }
+
+  .block h2 {
+    font-size: 1.75rem;
+    margin: 0 0 1.5rem;
+  }
+
+  .block__lede {
+    color: var(--color-ink-soft);
+    max-width: 60ch;
+    margin: -0.75rem 0 1.75rem;
+  }
+
+  .cards {
+    columns: 2;
+    column-gap: 1.5rem;
+  }
+
+  .cards--tight {
+    columns: 3;
+  }
+
+  .card {
+    break-inside: avoid;
+    margin: 0 0 1.5rem;
+    padding: 1.5rem;
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: 0.75rem;
+    /* The annotation key again: a quote is evidence. */
+    border-inline-start: 4px solid var(--color-evidence);
+  }
+
+  .block--sunk .card {
+    border-inline-start-color: var(--color-thesis);
+  }
+
+  .card p {
+    margin: 0 0 1rem;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .card footer {
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .card footer span {
+    font-weight: 400;
+    color: var(--color-ink-soft);
+  }
+
+  .tail {
+    padding-block: 4rem;
+    text-align: center;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .tail h2 {
+    font-size: 2rem;
+    margin: 0 0 0.75rem;
+  }
+
+  .tail p {
+    color: var(--color-ink-soft);
+    max-width: 48ch;
+    margin: 0 auto 1.75rem;
+  }
+
+  @media (max-width: 60rem) {
+    .cards,
+    .cards--tight {
+      columns: 1;
+    }
+  }
+</style>

@@ -1,0 +1,8 @@
+# This is an unsolicited concept site built by Pent Up Innovation.
+# It is NOT the Write Ahead website. The real site is https://www.write-ahead.com
+#
+# Nothing here should ever be indexed, cached, or allowed to compete with,
+# be confused for, or outrank the live Write Ahead site.
+
+User-agent: *
+Disallow: /

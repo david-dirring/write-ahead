@@ -1,0 +1,617 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  GRADE_BANDS,
+  SCHOOL_YEAR,
+  WEEKDAYS,
+  sectionsForBand,
+  fmtRange,
+  durationMinutes,
+  schoolYear,
+} from '../../data/classes';
+import { checkoutFor } from '../../lib/stripe';
+
+const bands = GRADE_BANDS.map((band) => ({ band, sections: sectionsForBand(band) }));
+
+// Only offer day filters that actually have a section behind them.
+const activeDays = WEEKDAYS.filter((d) => schoolYear.some((s) => s.day === d));
+
+/**
+ * Course + CourseInstance markup, one entry per grade band.
+ *
+ * Her live site has no Course schema at all, so ~25 sections that parents
+ * search for by grade and price are invisible to structured search.
+ */
+const schema = bands.map(({ band, sections }) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Course',
+  name: `${band.label} Analytic Essay Writing`,
+  description: `Live online analytic and persuasive essay writing for ${band.label}. ${SCHOOL_YEAR.classes} weekly classes, maximum ${SCHOOL_YEAR.maxStudents} students per instructor.`,
+  provider: {
+    '@type': 'EducationalOrganization',
+    name: 'Write Ahead',
+    url: 'https://www.write-ahead.com',
+  },
+  educationalLevel: band.label,
+  hasCourseInstance: sections.map((s) => ({
+    '@type': 'CourseInstance',
+    courseMode: 'Online',
+    courseSchedule: {
+      '@type': 'Schedule',
+      byDay: s.day,
+      startTime: s.start,
+      endTime: s.end,
+      repeatFrequency: 'Weekly',
+      repeatCount: SCHOOL_YEAR.classes,
+    },
+    startDate: SCHOOL_YEAR.startsISO,
+    endDate: SCHOOL_YEAR.endsISO,
+    maximumAttendeeCapacity: SCHOOL_YEAR.maxStudents,
+    offers: {
+      '@type': 'Offer',
+      price: s.price,
+      priceCurrency: 'USD',
+      category: 'Tuition',
+      availability: 'https://schema.org/InStock',
+    },
+  })),
+}));
+---
+
+<BaseLayout
+  title="School year classes & schedule"
+  description="Every 2026–27 school-year writing class: grades 4–12, all weekly times, and tuition shown up front. 34 classes, six students per instructor, no homework."
+  schema={schema}
+>
+  <section class="head">
+    <div class="wrap">
+      <p class="eyebrow">{SCHOOL_YEAR.label} school year</p>
+      <h1>Find your child's class</h1>
+      <p class="lede">
+        {SCHOOL_YEAR.classes} weekly classes, {SCHOOL_YEAR.starts} through {SCHOOL_YEAR.ends}.
+        Every section is capped at {SCHOOL_YEAR.maxStudents} students. Tuition is
+        the full year — there is nothing else to pay.
+      </p>
+
+      <div class="facts">
+        <div><strong>{schoolYear.length}</strong><span>sections running</span></div>
+        <div><strong>{SCHOOL_YEAR.maxStudents}</strong><span>students, maximum</span></div>
+        <div><strong>0</strong><span>hours of homework</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ────────────────────────── FILTERS ────────────────────────── -->
+  <section class="filters" aria-label="Filter classes">
+    <div class="wrap filters__inner">
+      <fieldset>
+        <legend>Grade</legend>
+        <div class="chips">
+          <button type="button" class="chip is-on" data-filter="grade" data-value="all">All</button>
+          {
+            GRADE_BANDS.map((b) => (
+              <button type="button" class="chip" data-filter="grade" data-value={b.key}>
+                {b.key === '9' ? '9–12' : b.key}
+              </button>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Day</legend>
+        <div class="chips">
+          <button type="button" class="chip is-on" data-filter="day" data-value="all">Any</button>
+          {
+            activeDays.map((d) => (
+              <button type="button" class="chip" data-filter="day" data-value={d}>
+                {d.slice(0, 3)}
+              </button>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <p class="filters__count" role="status" aria-live="polite" data-count></p>
+    </div>
+  </section>
+
+  <!-- ────────────────────────── SCHEDULE ────────────────────────── -->
+  <section class="sched">
+    <div class="wrap">
+      {
+        bands.map(({ band, sections }) => (
+          <div class="band" id={`grade-${band.key}`} data-band={band.key}>
+            <header class="band__head">
+              <h2>{band.label}</h2>
+              <p class="band__price">
+                ${sections[0].price.toLocaleString()}
+                <span>for the year</span>
+              </p>
+            </header>
+
+            <ul class="rows">
+              {sections.map((s) => {
+                const target = checkoutFor(s.id);
+                return (
+                  <li
+                    class="row"
+                    data-id={s.id}
+                    data-day={s.day}
+                    data-grade={band.key}
+                    data-invite={String(s.invitationOnly)}
+                  >
+                    <div class="row__when">
+                      <span class="row__day">{s.day}s</span>
+                      <span class="row__time">{fmtRange(s)}</span>
+                    </div>
+
+                    <div class="row__meta">
+                      <span class="tag">{durationMinutes(s)} min</span>
+                      {s.invitationOnly && <span class="tag tag--invite">Invitation only</span>}
+                      {s.note && <span class="row__note">{s.note}</span>}
+                    </div>
+
+                    <div class="row__price">${s.price.toLocaleString()}</div>
+
+                    <a
+                      class:list={['row__cta', s.invitationOnly && 'row__cta--muted']}
+                      href={target.url}
+                      data-section={s.id}
+                      data-checkout={target.kind}
+                    >
+                      {s.invitationOnly ? 'Request a place' : 'Enroll'}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
+      }
+
+      <p class="empty" data-empty hidden>
+        No sections match those filters. <button type="button" data-reset>Clear filters</button>
+      </p>
+    </div>
+  </section>
+
+  <section class="tail">
+    <div class="wrap">
+      <h2>Not sure which class fits?</h2>
+      <p>
+        Placement is by writing level, not just age. Tell us about your child and
+        we will point you to the right section — or tell you honestly if this is
+        not the right year for it.
+      </p>
+      <a class="btn btn--primary" href="/contact/">Ask us about placement</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // Progressive enhancement: without JS every section is already listed and
+  // enrollable. The filters only ever hide rows that are already in the DOM.
+  const chips = document.querySelectorAll<HTMLButtonElement>('.chip');
+  const rows = document.querySelectorAll<HTMLElement>('.row');
+  const bands = document.querySelectorAll<HTMLElement>('.band');
+  const countEl = document.querySelector<HTMLElement>('[data-count]');
+  const emptyEl = document.querySelector<HTMLElement>('[data-empty]');
+  const resetEl = document.querySelector<HTMLButtonElement>('[data-reset]');
+
+  const state = { grade: 'all', day: 'all' };
+
+  // A combined section (e.g. the Friday 7th–8th class) is deliberately listed
+  // under both grade bands so either parent finds it — but it is ONE class.
+  // Count unique section ids, never DOM rows, or the totals lie.
+  const uniqueTotal = new Set([...rows].map((r) => r.dataset.id)).size;
+
+  function apply() {
+    const shown = new Set<string>();
+
+    rows.forEach((row) => {
+      const okGrade = state.grade === 'all' || row.dataset.grade === state.grade;
+      const okDay = state.day === 'all' || row.dataset.day === state.day;
+      const show = okGrade && okDay;
+      row.hidden = !show;
+      if (show) shown.add(row.dataset.id!);
+    });
+
+    const visible = shown.size;
+
+    // Hide a whole grade band once every row inside it is filtered out.
+    bands.forEach((band) => {
+      const any = [...band.querySelectorAll<HTMLElement>('.row')].some((r) => !r.hidden);
+      band.hidden = !any;
+    });
+
+    if (countEl) {
+      countEl.textContent =
+        visible === uniqueTotal
+          ? `Showing all ${visible} sections`
+          : `${visible} of ${uniqueTotal} sections`;
+    }
+    if (emptyEl) emptyEl.hidden = visible > 0;
+  }
+
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const group = chip.dataset.filter as 'grade' | 'day';
+      const value = chip.dataset.value!;
+      state[group] = value;
+
+      document
+        .querySelectorAll(`.chip[data-filter="${group}"]`)
+        .forEach((c) => c.classList.toggle('is-on', c === chip));
+
+      apply();
+    });
+  });
+
+  resetEl?.addEventListener('click', () => {
+    state.grade = 'all';
+    state.day = 'all';
+    chips.forEach((c) => c.classList.toggle('is-on', c.dataset.value === 'all'));
+    apply();
+  });
+
+  apply();
+</script>
+
+<style>
+  .wrap {
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  .eyebrow {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    margin: 0 0 0.75rem;
+  }
+
+  /* --- Head ------------------------------------------------------------ */
+  .head {
+    padding-block: clamp(2.5rem, 5vw, 4rem) 2rem;
+  }
+
+  .head h1 {
+    font-size: clamp(2.25rem, 1.5rem + 3vw, 3.5rem);
+    margin: 0 0 1rem;
+  }
+
+  .lede {
+    font-size: 1.1875rem;
+    color: var(--color-ink-soft);
+    max-width: 56ch;
+    margin: 0 0 2rem;
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.5rem;
+  }
+
+  .facts div {
+    display: grid;
+  }
+
+  .facts strong {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--color-thesis);
+  }
+
+  .facts span {
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+  }
+
+  /* --- Filters ---------------------------------------------------------- */
+  .filters {
+    position: sticky;
+    top: 3.9rem;
+    z-index: 20;
+    background: color-mix(in srgb, var(--color-paper) 94%, transparent);
+    backdrop-filter: blur(10px);
+    border-block: 1px solid var(--color-rule);
+    padding-block: 0.9rem;
+  }
+
+  .filters__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem 2rem;
+  }
+
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  legend {
+    float: left;
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    padding-inline-end: 0.75rem;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .chip {
+    font-family: var(--font-ui);
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-rule);
+    background: transparent;
+    color: var(--color-ink-soft);
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .chip:hover {
+    border-color: var(--color-ink-soft);
+    color: var(--color-ink);
+  }
+
+  .chip.is-on {
+    background: var(--color-thesis);
+    border-color: var(--color-thesis);
+    color: var(--color-paper);
+  }
+
+  .filters__count {
+    margin: 0 0 0 auto;
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+  }
+
+  /* --- Schedule ---------------------------------------------------------- */
+  .sched {
+    padding-block: 3rem 4rem;
+  }
+
+  .band {
+    margin-bottom: 3.5rem;
+    scroll-margin-top: 8rem;
+  }
+
+  .band__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid var(--color-ink);
+    margin-bottom: 0.5rem;
+  }
+
+  .band__head h2 {
+    font-size: 1.75rem;
+    margin: 0;
+  }
+
+  .band__price {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .band__price span {
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--color-ink-soft);
+    margin-inline-start: 0.35rem;
+  }
+
+  .rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(11rem, 1.1fr) 1.4fr auto auto;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    padding: 1rem 0.25rem;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .row[hidden],
+  .band[hidden] {
+    display: none;
+  }
+
+  .row__when {
+    display: grid;
+  }
+
+  .row__day {
+    font-family: var(--font-ui);
+    font-weight: 600;
+    font-size: 1rem;
+  }
+
+  .row__time {
+    font-size: 0.9375rem;
+    color: var(--color-ink-soft);
+  }
+
+  .row__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .tag {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: var(--color-paper-sunk);
+    color: var(--color-ink-soft);
+    white-space: nowrap;
+  }
+
+  .tag--invite {
+    background: var(--color-evidence-wash);
+    color: var(--color-evidence);
+  }
+
+  .row__note {
+    font-size: 0.8125rem;
+    color: var(--color-ink-soft);
+  }
+
+  .row__price {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .row__cta {
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    padding: 0.5rem 1.2rem;
+    border-radius: 999px;
+    background: var(--color-thesis);
+    color: var(--color-paper);
+    text-decoration: none;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .row__cta:hover {
+    background: color-mix(in srgb, var(--color-thesis) 85%, black);
+  }
+
+  .row__cta--muted {
+    background: transparent;
+    color: var(--color-ink);
+    border: 1px solid var(--color-rule);
+  }
+
+  .row__cta--muted:hover {
+    background: var(--color-paper-sunk);
+    border-color: var(--color-ink-soft);
+  }
+
+  .empty {
+    text-align: center;
+    color: var(--color-ink-soft);
+    padding: 3rem 0;
+  }
+
+  .empty button {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--color-thesis);
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* --- Tail -------------------------------------------------------------- */
+  .tail {
+    background: var(--color-paper-sunk);
+    border-top: 1px solid var(--color-rule);
+    padding-block: 4rem;
+    text-align: center;
+  }
+
+  .tail h2 {
+    font-size: 2rem;
+    margin: 0 0 0.75rem;
+  }
+
+  .tail p {
+    color: var(--color-ink-soft);
+    max-width: 52ch;
+    margin: 0 auto 1.75rem;
+  }
+
+  .btn {
+    display: inline-block;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 0.8rem 1.6rem;
+    border-radius: 999px;
+    text-decoration: none;
+  }
+
+  .btn--primary {
+    background: var(--color-thesis);
+    color: var(--color-paper);
+  }
+
+  .btn--primary:hover {
+    background: color-mix(in srgb, var(--color-thesis) 85%, black);
+  }
+
+  /* --- Responsive --------------------------------------------------------- */
+  @media (max-width: 56rem) {
+    .row {
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem 1rem;
+    }
+    .row__when {
+      grid-column: 1;
+    }
+    .row__price {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .row__meta {
+      grid-column: 1 / -1;
+    }
+    .row__cta {
+      grid-column: 1 / -1;
+      justify-self: start;
+      margin-top: 0.35rem;
+    }
+    .filters__count {
+      margin-inline-start: 0;
+      width: 100%;
+    }
+  }
+</style>

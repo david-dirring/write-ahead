@@ -1,0 +1,226 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { proof } from '../../lib/site';
+
+/**
+ * Citations reproduced from write-ahead.com/research, with the source URLs
+ * she already links to. Findings are stated as the studies state them.
+ */
+const studies = [
+  {
+    title: 'Self-Regulated Strategy Development in Writing: Policy Implications of an Evidence-Based Practice',
+    venue: 'Policy Insights from the Behavioral and Brain Sciences (SAGE)',
+    finding: 'Argues that SRSD is established enough to be treated as policy, not experiment.',
+    url: 'https://journals.sagepub.com/doi/abs/10.1177/2372732215624216',
+  },
+  {
+    title: 'Explicit instruction in planning, drafting and revising',
+    venue: 'Peer-reviewed comparison study',
+    finding:
+      'Students taught explicitly produced longer essays with more mature vocabulary, and the writing was judged qualitatively better. Gains held at one-month follow-up.',
+    url: 'https://www.researchgate.net/publication/232427627',
+  },
+  {
+    title: 'Explicit instruction with peer assistance and writing motivation',
+    venue: 'The Journal of Educational Research',
+    finding:
+      'Students writing with peer support showed greater autonomous motivation than controls — they wanted to write, not merely complied.',
+    url: 'https://www.tandfonline.com/doi/abs/10.1080/00220671.2018.1461598',
+  },
+  {
+    title: 'Strategy instruction with scaffolds vs. without, in 4th-grade composition',
+    venue: 'Peer-reviewed comparison study',
+    finding: 'The scaffolded group wrote more complete and qualitatively better stories.',
+    url: 'https://www.researchgate.net/publication/232435747',
+  },
+  {
+    title: 'Practice-based professional development in writing instruction',
+    venue: 'Arizona State University',
+    finding:
+      'Twenty elementary teachers trained in this methodology produced significant, meaningful changes in student writing outcomes.',
+    url: 'https://asu.pure.elsevier.com/en/publications/practice-based-professional-development',
+  },
+  {
+    title: 'Evidence-Based Practices for Writing Instruction',
+    venue: 'CEEDAR Center, University of Florida',
+    finding: 'Documents how rarely evidence-based writing instruction actually reaches classrooms.',
+    url: 'http://ceedar.education.ufl.edu/wp-content/uploads/2014/03/IC-Writing.pdf',
+  },
+];
+
+const endorsements = [
+  { body: 'What Works Clearinghouse', note: 'Endorsed as an effective practice (2017)' },
+  { body: 'Massachusetts DOE', note: 'Recognised as best-practice methodology' },
+  { body: 'Hopkinton, MA schools', note: 'Rose from 145th to 29th in state rankings after adoption' },
+  { body: 'State of Tennessee', note: 'Adopted statewide' },
+  { body: 'New York City DOE', note: 'In use across all five boroughs' },
+];
+---
+
+<BaseLayout
+  title="The research behind the method"
+  description="The studies, clearinghouse endorsements and district results behind SRSD — the writing pedagogy Write Ahead teaches. Every claim linked to its source."
+>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow"><a href="/method/">The method</a> · Research</p>
+      <h1>Every claim, and where it comes from</h1>
+      <p class="page-lede">
+        We say this method is proven, so here is the proof — linked, not
+        paraphrased. {proof.studies}+ empirical studies, {proof.classrooms.toLocaleString()}
+        classrooms, {proof.countries} countries.
+      </p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <h2>Where it has been adopted</h2>
+      <ul class="endorse">
+        {
+          endorsements.map((e) => (
+            <li>
+              <strong>{e.body}</strong>
+              <span>{e.note}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="block block--sunk">
+    <div class="wrap">
+      <h2>Selected studies</h2>
+      <ul class="studies">
+        {
+          studies.map((s) => (
+            <li class="study">
+              <h3>
+                <a href={s.url} rel="external nofollow noopener" target="_blank">
+                  {s.title}
+                </a>
+              </h3>
+              <p class="study__venue">{s.venue}</p>
+              <p class="study__finding">{s.finding}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="tail">
+    <div class="wrap">
+      <h2>See what it produces</h2>
+      <a class="btn btn--primary" href="/student-work/">Read student work</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .eyebrow a {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .eyebrow a:hover {
+    color: var(--color-thesis);
+  }
+
+  .block {
+    padding-block: 3rem;
+  }
+
+  .block--sunk {
+    background: var(--color-paper-sunk);
+    border-block: 1px solid var(--color-rule);
+  }
+
+  h2 {
+    font-size: 1.75rem;
+    margin: 0 0 1.5rem;
+  }
+
+  .endorse {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem;
+  }
+
+  .endorse li {
+    display: grid;
+    gap: 0.25rem;
+    padding-top: 0.75rem;
+    border-top: 3px solid var(--color-evidence);
+  }
+
+  .endorse strong {
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+  }
+
+  .endorse span {
+    font-size: 0.875rem;
+    color: var(--color-ink-soft);
+  }
+
+  .studies {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .study {
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--color-rule);
+    max-width: 62ch;
+  }
+
+  .study:last-child {
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .study h3 {
+    font-size: 1.125rem;
+    margin: 0 0 0.3rem;
+  }
+
+  .study h3 a {
+    color: var(--color-ink);
+    text-decoration: none;
+    border-bottom: 2px solid var(--color-evidence-wash);
+  }
+
+  .study h3 a:hover {
+    border-bottom-color: var(--color-evidence);
+  }
+
+  .study__venue {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-soft);
+    margin: 0 0 0.5rem;
+  }
+
+  .study__finding {
+    margin: 0;
+    color: var(--color-ink-soft);
+    font-size: 0.9375rem;
+  }
+
+  .tail {
+    padding-block: 4rem;
+    text-align: center;
+  }
+
+  .tail h2 {
+    margin-bottom: 1.5rem;
+  }
+</style>

@@ -1,0 +1,146 @@
+---
+import '../styles/global.css';
+import { site, concept } from '../lib/site';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import ConceptRibbon from '../components/ConceptRibbon.astro';
+import Analytics from '../components/Analytics.astro';
+
+interface Props {
+  /** ≤60 chars. Rendered as-is; " | Write Ahead" is appended unless suppressed. */
+  title: string;
+  /** ≤155 chars. */
+  description: string;
+  /** Structured data objects to emit as JSON-LD. */
+  schema?: Record<string, unknown>[];
+  bareTitle?: boolean;
+}
+
+const { title, description, schema = [], bareTitle = false } = Astro.props;
+
+const fullTitle = bareTitle ? title : `${title} | ${site.name}`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+
+// Build-time guard rails. These are the exact defects found on the live Wix
+// site, so shipping them here would undercut the entire pitch.
+if (import.meta.env.DEV) {
+  if (fullTitle.length > 60)
+    console.warn(`[seo] title ${fullTitle.length}>60 chars: "${fullTitle}"`);
+  if (description.length > 155)
+    console.warn(`[seo] description ${description.length}>155 chars on ${canonical}`);
+}
+
+/** Present on every page — her current LocalBusiness stub omits both of these. */
+const organization = {
+  '@context': 'https://schema.org',
+  '@type': 'EducationalOrganization',
+  name: site.name,
+  url: concept.realSite,
+  telephone: site.phone,
+  email: site.email,
+  foundingDate: String(site.foundedYear),
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: site.locality,
+    addressRegion: site.region,
+    addressCountry: site.country,
+  },
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    {/* Stable paths, so these can actually be preloaded. Paired with
+        font-display:optional, this is what keeps CLS at zero. */}
+    <link
+      rel="preload"
+      href="/fonts/fraunces.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    {/*
+      GUARDRAIL — this is an unsolicited concept, not the Write Ahead website.
+      It must never be indexed, and must never compete with or be mistaken for
+      the real site at write-ahead.com. Paired with a blanket Disallow in
+      public/robots.txt. GitHub Pages cannot set X-Robots-Tag headers, so the
+      meta tag is the enforcement mechanism here.
+    */}
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={site.name} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    {/*
+      Progressive-enhancement flag, set before first paint.
+      Any styling that HIDES content pending a script must be scoped to
+      `html.js`, so that with JS unavailable the content is simply there.
+      The annotation legend depends on this.
+    */}
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify(organization)}
+      is:inline
+    />
+    {
+      schema.map((s) => (
+        <script type="application/ld+json" set:html={JSON.stringify(s)} is:inline />
+      ))
+    }
+  </head>
+
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <ConceptRibbon />
+    <SiteHeader />
+    <main id="main">
+      <slot />
+    </main>
+    <SiteFooter />
+
+    {/*
+      Deliberately unset on the concept — no IDs, no tags, no requests.
+      At handoff these take Hillary's own GA4 / Meta Pixel / Clarity IDs.
+      Note there is no Meta Pixel on write-ahead.com today at all.
+    */}
+    <Analytics />
+
+    <style>
+      .skip {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        z-index: 100;
+        padding: 0.75rem 1.25rem;
+        background: var(--color-thesis);
+        color: var(--color-paper);
+        font-weight: 600;
+        text-decoration: none;
+        border-radius: 4px;
+      }
+      .skip:focus {
+        left: 0.5rem;
+        top: 0.5rem;
+      }
+    </style>
+  </body>
+</html>

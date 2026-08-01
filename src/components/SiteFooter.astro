@@ -1,0 +1,196 @@
+---
+import { site, concept } from '../lib/site';
+
+const columns = [
+  {
+    heading: 'Classes',
+    links: [
+      { href: '/classes/school-year/', label: 'School Year' },
+      { href: '/classes/summer/', label: 'Summer' },
+      { href: '/classes/college-essay/', label: 'College App Essay' },
+      { href: '/classes/ap/', label: 'AP Test Prep' },
+      { href: '/classes/ssat-isee/', label: 'SSAT & ISEE Prep' },
+      { href: '/calendar/', label: 'Calendar' },
+    ],
+  },
+  {
+    heading: 'Why it works',
+    links: [
+      { href: '/method/', label: 'The Method' },
+      { href: '/method/research/', label: 'The Research' },
+      { href: '/student-work/', label: 'Student Work' },
+      { href: '/results/', label: 'Results' },
+      { href: '/faq/', label: 'FAQ' },
+    ],
+  },
+  {
+    heading: 'Write Ahead',
+    links: [
+      { href: '/about/', label: 'About Us' },
+      { href: '/for-schools/', label: 'For Schools' },
+      { href: '/careers/', label: 'Join Our Team' },
+      { href: '/contact/', label: 'Contact' },
+    ],
+  },
+];
+
+const year = 2026;
+---
+
+<footer class="ftr">
+  <div class="ftr__inner">
+    <div class="ftr__brand">
+      <span class="ftr__mark" aria-hidden="true"></span>
+      <p class="ftr__tagline">{site.tagline}</p>
+      <p class="ftr__contact">
+        <a href={`tel:${site.phoneHref}`}>{site.phone}</a><br />
+        <a href={`mailto:${site.email}`}>{site.email}</a><br />
+        <span>{site.locality}, {site.region}</span>
+      </p>
+    </div>
+
+    {
+      columns.map((col) => (
+        <nav class="ftr__col" aria-label={col.heading}>
+          <h2>{col.heading}</h2>
+          <ul>
+            {col.links.map((l) => (
+              <li>
+                <a href={l.href}>{l.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))
+    }
+  </div>
+
+  <div class="ftr__base">
+    <p>© {year} Write Ahead. Serving students in grades {site.gradeRange}, everywhere.</p>
+    <p class="ftr__concept">
+      Concept redesign by {concept.by} · not affiliated with Write Ahead ·
+      <a href={concept.realSite} rel="external nofollow">write-ahead.com</a>
+    </p>
+  </div>
+</footer>
+
+<style>
+  .ftr {
+    margin-top: 6rem;
+    background: var(--color-ink);
+    color: color-mix(in srgb, var(--color-paper) 78%, transparent);
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+  }
+
+  .ftr__inner {
+    max-width: 76rem;
+    margin-inline: auto;
+    padding: 3.5rem 1.25rem 2.5rem;
+    display: grid;
+    gap: 2.5rem;
+    grid-template-columns: 1.4fr repeat(3, 1fr);
+  }
+
+  .ftr__mark {
+    display: block;
+    width: 2.5rem;
+    height: 0.4rem;
+    border-radius: 2px;
+    margin-bottom: 1rem;
+    background: linear-gradient(
+      90deg,
+      var(--color-thesis) 0 20%,
+      var(--color-topic) 20% 40%,
+      var(--color-evidence) 40% 60%,
+      var(--color-analysis) 60% 80%,
+      var(--color-ending) 80% 100%
+    );
+  }
+
+  .ftr__tagline {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.25;
+    color: var(--color-paper);
+    margin: 0 0 1.25rem;
+    max-width: 18ch;
+  }
+
+  .ftr__contact {
+    margin: 0;
+    line-height: 1.9;
+  }
+
+  .ftr__col h2 {
+    font-family: var(--font-ui);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-evidence-wash);
+    margin: 0 0 0.9rem;
+  }
+
+  .ftr__col ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .ftr a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .ftr a:hover {
+    color: var(--color-paper);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .ftr__base {
+    border-top: 1px solid color-mix(in srgb, var(--color-paper) 15%, transparent);
+  }
+
+  .ftr__base > * {
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  .ftr__base p {
+    font-size: 0.8125rem;
+    margin: 0;
+    padding-block: 0.4rem;
+  }
+
+  .ftr__base p:first-child {
+    padding-top: 1.5rem;
+  }
+
+  .ftr__base p:last-child {
+    padding-bottom: 1.5rem;
+  }
+
+  .ftr__concept {
+    color: color-mix(in srgb, var(--color-paper) 55%, transparent);
+  }
+
+  @media (max-width: 60rem) {
+    .ftr__inner {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .ftr__brand {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .ftr__inner {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

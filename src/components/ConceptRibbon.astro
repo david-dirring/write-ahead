@@ -1,0 +1,52 @@
+---
+/**
+ * Permanent, unmissable disclosure that this is spec work.
+ *
+ * This site reproduces Write Ahead's brand, copy and pricing without (yet)
+ * their agreement. It must be impossible for anyone — Hillary, a parent who
+ * gets the link forwarded, a crawler — to mistake it for the real thing.
+ * Paired with noindex + robots.txt Disallow.
+ */
+import { concept } from '../lib/site';
+---
+
+<div class="ribbon" role="note">
+  <p>
+    <strong>Concept site</strong> — an unsolicited redesign by {concept.by}. Not
+    affiliated with Write Ahead. <a href={concept.realSite} rel="external nofollow"
+      >Visit the real site →</a
+    >
+  </p>
+</div>
+
+<style>
+  .ribbon {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-ui);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    text-align: center;
+    padding: 0.5rem 1rem;
+  }
+
+  .ribbon p {
+    margin: 0;
+  }
+
+  .ribbon strong {
+    color: var(--color-evidence-wash);
+    font-weight: 600;
+  }
+
+  .ribbon a {
+    color: var(--color-paper);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    white-space: nowrap;
+  }
+
+  .ribbon a:hover {
+    color: var(--color-evidence-wash);
+  }
+</style>

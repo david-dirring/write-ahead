@@ -1,0 +1,32 @@
+# build output
+dist/
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
+.DS_Store
+
+# jetbrains setting folder
+.idea/
+
+# Sales material — deliberately NOT published.
+# The audit names a real business owner, estimates her revenue, and lists
+# defects in her live site. It is written to be walked through in a meeting,
+# not found by googling. This repo is public; keep it off GitHub.
+AUDIT.html
+AUDIT.md
+AUDIT.pdf
