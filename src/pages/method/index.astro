@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Annotated from '../../components/Annotated.astro';
-import type { Segment } from '../../components/Annotated.astro';
+import EssayText from '../../components/EssayText.astro';
+import { essays } from '../../data/essays';
 import { annotationKey, proof } from '../../lib/site';
 
 /**
@@ -41,20 +41,8 @@ const ladder = [
   },
 ];
 
-const demo: Segment[] = [
-  { text: 'Ohashi refuses to perform pain.', mark: 'thesis' },
-  { text: ' ' },
-  { text: 'Her floor routine rewrites what a gymnast is allowed to look like.', mark: 'topic' },
-  { text: ' ' },
-  { text: 'She smiles at the judges mid-tumble and dances between passes.', mark: 'evidence' },
-  { text: ' ' },
-  {
-    text: 'Those choices are not decoration — they are an argument that excellence and joy are not opposites.',
-    mark: 'analysis',
-  },
-  { text: ' ' },
-  { text: 'The perfect ten was the least interesting thing about it.', mark: 'ending' },
-];
+// A real 4th-grade paragraph that uses all five parts.
+const demo = essays.find((e) => e.id === 'fourth-grade-nothing')!;
 
 const cycle = [
   { n: 1, t: 'Develop background knowledge', d: 'Read, watch, argue about the topic. You cannot write about nothing.' },
@@ -116,8 +104,8 @@ const schema = [
       </ul>
 
       <figure class="demo">
-        <figcaption>A 7th-grade paragraph on Katelyn Ohashi's floor routine</figcaption>
-        <Annotated segments={demo} />
+        <figcaption>A 4th grader's paragraph on Tales of a Fourth Grade Nothing</figcaption>
+        <EssayText paras={demo.paras} />
       </figure>
     </div>
   </section>

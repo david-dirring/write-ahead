@@ -1,0 +1,194 @@
+---
+/**
+ * A real student essay, set for reading, with the instructor's marking kept.
+ *
+ * Every marked passage opens with its name in small type. That label carries
+ * the meaning for anyone who cannot rely on the color, and lets a parent who
+ * has never seen the key follow it. The buttons isolate one part at a time.
+ */
+import type { Passage } from '../data/essays';
+import { annotationKey } from '../lib/site';
+
+interface Props {
+  paras: Passage[][];
+  /** Buttons that isolate one part. */
+  controls?: boolean;
+}
+const { paras, controls = true } = Astro.props;
+
+const label = (id: string) => annotationKey.find((k) => k.id === id)!.label;
+const used = annotationKey.filter((k) => paras.flat().some((p) => p.mark === k.id));
+---
+
+<div class="essay" data-essay>
+  {
+    controls && (
+      <div class="essay__show" role="group" aria-label="Show one part of the essay" data-controls hidden>
+        <button type="button" data-show="all" aria-pressed="true">All parts</button>
+        {used.map((k) => (
+          <button type="button" class={`is-${k.id}`} data-show={k.id} aria-pressed="false">
+            {k.label}
+          </button>
+        ))}
+      </div>
+    )
+  }
+  <div class="essay__text">
+    {
+      paras.map((passages) => (
+        <p>
+          {passages.map((p) => (
+            <Fragment>
+              <span class={`part ${p.mark ? `is-${p.mark}` : 'part--plain'}`}>{p.mark && <span class="part__name">{label(p.mark)}<span class="sr-only">: </span></span>}{p.runs.map((r) => r.u ? <u>{r.b ? <b>{r.t}</b> : r.t}</u> : r.b ? <b>{r.t}</b> : r.i ? <i>{r.t}</i> : r.t)}</span>{' '}
+            </Fragment>
+          ))}
+        </p>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-essay]').forEach((essay) => {
+    const bar = essay.querySelector<HTMLElement>('[data-controls]');
+    if (!bar) return;
+    bar.hidden = false;
+    const buttons = bar.querySelectorAll<HTMLButtonElement>('button');
+    buttons.forEach((button) =>
+      button.addEventListener('click', () => {
+        const show = button.dataset.show!;
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        essay.querySelectorAll<HTMLElement>('.part').forEach((part) => {
+          part.classList.toggle('is-quiet', show !== 'all' && !part.classList.contains(`is-${show}`));
+        });
+      })
+    );
+  });
+</script>
+
+<style>
+  .is-thesis {
+    --ink: var(--color-thesis);
+    --wash: var(--color-thesis-wash);
+  }
+  .is-topic {
+    --ink: var(--color-topic);
+    --wash: var(--color-topic-wash);
+  }
+  .is-evidence {
+    --ink: var(--color-evidence);
+    --wash: var(--color-evidence-wash);
+  }
+  .is-analysis {
+    --ink: var(--color-analysis);
+    --wash: var(--color-analysis-wash);
+  }
+  .is-ending {
+    --ink: var(--color-ending);
+    --wash: var(--color-ending-wash);
+  }
+
+  .essay__show {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .essay__show[hidden] {
+    display: none;
+  }
+
+  .essay__show button {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--ink, var(--color-ink-soft));
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink, var(--color-ink));
+    cursor: pointer;
+  }
+
+  .essay__show button:hover {
+    background: var(--wash, var(--color-paper-sunk));
+  }
+
+  .essay__show button[aria-pressed='true'] {
+    background: var(--ink, var(--color-ink));
+    color: var(--color-paper);
+  }
+
+  .essay__text {
+    font-size: 1.125rem;
+    line-height: 1.85;
+    max-width: 42rem;
+  }
+
+  .essay__text p {
+    margin: 0 0 1.25rem;
+    text-wrap: wrap;
+  }
+
+  .essay__text p:last-child {
+    margin-bottom: 0;
+  }
+
+  .part {
+    padding: 0.12em 0.2em;
+    border-radius: 0.2em;
+    background: color-mix(in srgb, var(--wash, transparent) 62%, transparent);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    transition: background 0.2s ease;
+  }
+
+  .part--plain {
+    padding-inline: 0;
+  }
+
+  .part__name {
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin-inline-end: 0.5em;
+    vertical-align: 0.12em;
+    white-space: nowrap;
+  }
+
+  .part b {
+    font-weight: 700;
+  }
+
+  .part u {
+    text-decoration-style: wavy;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+
+  /* Still readable, so the reader keeps the thread. */
+  .part.is-quiet {
+    background: transparent;
+    color: #6b655d;
+  }
+
+  .part.is-quiet .part__name {
+    display: none;
+  }
+
+  @media (max-width: 40rem) {
+    .essay__text {
+      font-size: 1.0625rem;
+      line-height: 1.8;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .part {
+      transition: none;
+    }
+  }
+</style>
