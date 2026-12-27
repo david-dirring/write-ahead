@@ -1,0 +1,387 @@
+---
+/**
+ * The week at a glance: days down the side, 15-minute columns across the top.
+ *
+ * Only hours that have a class get columns, and a break mark shows where hours
+ * were skipped. Positions come from the class data, so correcting a time in
+ * classes.ts moves both the block and the axis.
+ *
+ * Without JavaScript each block is a link to its row in the list below. With
+ * it, a block fills the details panel instead.
+ */
+import {
+  GRADE_BANDS,
+  WEEKDAYS,
+  activeHours,
+  durationMinutes,
+  fmtRange,
+  placeInWeek,
+  type Section,
+} from '../data/classes';
+import { checkoutFor } from '../lib/stripe';
+
+interface Props {
+  sections: Section[];
+}
+const { sections } = Astro.props;
+
+const hours = activeHours(sections);
+const isBreak = (i: number) => i > 0 && hours[i] !== hours[i - 1] + 1;
+
+// Column 1 is the day name. Each hour is four columns, and each skipped stretch
+// adds one narrow column of its own.
+const columns = [
+  'var(--day)',
+  ...hours.map((_, i) => `${isBreak(i) ? 'var(--break) ' : ''}repeat(4, minmax(0, 1fr))`),
+].join(' ');
+const breaksThrough = (i: number) => hours.filter((_, j) => j <= i && isBreak(j)).length;
+const hourColumn = (i: number) => 2 + i * 4 + breaksThrough(i);
+const slotColumn = (offset: number) => hourColumn(Math.floor(offset / 4)) + (offset % 4);
+
+const hourLabel = (h: number) => String(h % 12 === 0 ? 12 : h % 12);
+const period = (h: number) => (h < 12 ? 'am' : 'pm');
+
+const days = WEEKDAYS.map((day) => ({
+  day,
+  placed: placeInWeek(
+    sections.filter((s) => s.day === day),
+    hours
+  ),
+})).filter((d) => d.placed.length > 0);
+
+const bandsOf = (s: Section) =>
+  GRADE_BANDS.filter((b) => s.gradeMin <= b.max && s.gradeMax >= b.min);
+
+/** "7th" stays as is; "9th–12th" becomes "9–12" so it fits a phone block. */
+const shortGrade = (s: Section) =>
+  s.gradeMin === s.gradeMax ? s.grade : `${s.gradeMin}–${s.gradeMax}`;
+
+const colors = (s: Section) => {
+  const keys = bandsOf(s).map((b) => b.key);
+  return `--a: var(--color-grade-${keys[0]}); --b: var(--color-grade-${keys[keys.length - 1]});`;
+};
+---
+
+<div class="wg" data-week>
+  <div class="wg__chart" style={`--cols: ${columns}`}>
+    <div class="wg__line wg__axis" aria-hidden="true">
+      {
+        hours.map((h, i) => (
+          <span style={`grid-column: ${hourColumn(i)} / span 4`}>
+            {hourLabel(h)}
+            {(i === 0 || isBreak(i)) && <small>{period(h)}</small>}
+          </span>
+        ))
+      }
+    </div>
+
+    {
+      days.map(({ day, placed }) => (
+        <div class="wg__line wg__day" role="group" aria-label={day} style={`--lanes: ${Math.max(...placed.map((p) => p.lane)) + 1}`}>
+          <span class="wg__name" aria-hidden="true">
+            {day.slice(0, 3)}
+          </span>
+          {hours.map((_, i) => (
+            <>
+              {isBreak(i) && (
+                <i class="wg__break" style={`grid-column: ${hourColumn(i) - 1}`} aria-hidden="true" />
+              )}
+              <i class="wg__hour" style={`grid-column: ${hourColumn(i)} / span 4`} aria-hidden="true" />
+            </>
+          ))}
+          {placed.map(({ section: s, offset, span, lane }) => (
+            <a
+              class:list={['wg__block', s.invitationOnly && 'wg__block--invite']}
+              href={`#class-${s.id}`}
+              style={`grid-column: ${slotColumn(offset)} / span ${span}; grid-row: ${lane + 1}; ${colors(s)}`}
+              aria-label={`${s.grade} grade, ${day}, ${fmtRange(s)}${s.invitationOnly ? ', invitation only' : ''}`}
+              data-id={s.id}
+              data-title={`${s.grade} grade`}
+              data-when={`${day}s, ${fmtRange(s)}`}
+              data-terms={`${durationMinutes(s)} minutes · $${s.price.toLocaleString()} for the year`}
+              data-note={[s.invitationOnly && 'Invitation only', s.note].filter(Boolean).join(' · ')}
+              data-cta={s.invitationOnly ? 'Request a place' : 'Enroll'}
+              data-href={checkoutFor(s.id).url}
+            >
+              <span>{shortGrade(s)}</span>
+            </a>
+          ))}
+        </div>
+      ))
+    }
+    <p class="wg__key">Each thin column is 15 minutes. Dashed outline: invitation only. All times Eastern.</p>
+  </div>
+
+  <div class="wg__panel" data-panel tabindex="-1" hidden>
+    <p class="wg__title" data-out="title"></p>
+    <p data-out="when"></p>
+    <p data-out="terms"></p>
+    <p class="wg__note" data-out="note"></p>
+    <a class="btn btn--primary" data-out="cta" href="/enroll/">Enroll</a>
+  </div>
+  <p class="wg__hint" data-hint hidden>Choose a class to see its time and price.</p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-week]').forEach((root) => {
+    const blocks = root.querySelectorAll<HTMLAnchorElement>('.wg__block');
+    const panel = root.querySelector<HTMLElement>('[data-panel]')!;
+    const hint = root.querySelector<HTMLElement>('[data-hint]')!;
+    const out = (name: string) => panel.querySelector<HTMLElement>(`[data-out="${name}"]`)!;
+
+    function select(block: HTMLAnchorElement | null) {
+      blocks.forEach((b) => {
+        if (b === block) b.setAttribute('aria-current', 'true');
+        else b.removeAttribute('aria-current');
+      });
+      panel.hidden = !block;
+      hint.hidden = !!block;
+      if (!block) return;
+
+      const d = block.dataset;
+      out('title').textContent = d.title!;
+      out('when').textContent = d.when!;
+      out('terms').textContent = d.terms!;
+      out('note').textContent = d.note!;
+      out('note').hidden = !d.note;
+      const cta = out('cta') as HTMLAnchorElement;
+      cta.textContent = d.cta!;
+      cta.href = d.href!;
+
+      // Focus moves with the content, so Enroll is the next Tab stop and a
+      // screen reader hears the details.
+      panel.focus({ preventScroll: true });
+      panel.scrollIntoView({ block: 'nearest' });
+    }
+
+    blocks.forEach((block) =>
+      block.addEventListener('click', (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        select(block);
+      })
+    );
+
+    // Sent by the page filters with the ids that are still listed.
+    root.addEventListener('week:show', (e) => {
+      const shown = (e as CustomEvent<Set<string>>).detail;
+      blocks.forEach((b) => {
+        const off = !shown.has(b.dataset.id!);
+        b.classList.toggle('is-off', off);
+        b.toggleAttribute('inert', off);
+        if (off && b.hasAttribute('aria-current')) select(null);
+      });
+    });
+
+    hint.hidden = false;
+  });
+</script>
+
+<style>
+  .wg {
+    --day: 2.25rem;
+    --break: 0.75rem;
+    display: grid;
+    gap: 1rem 2.5rem;
+  }
+
+  .wg__line {
+    display: grid;
+    grid-template-columns: var(--cols);
+  }
+
+  .wg__axis {
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--color-ink-soft);
+    padding-bottom: 0.35rem;
+    white-space: nowrap;
+  }
+
+  .wg__axis small {
+    font-size: inherit;
+    margin-inline-start: 0.2em;
+  }
+
+  .wg__day {
+    grid-auto-rows: 2.125rem;
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .wg__name {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  /* Strong line on the hour, faint lines on the quarters. */
+  .wg__hour {
+    grid-row: 1 / span var(--lanes, 1);
+    border-inline-start: 1px solid color-mix(in srgb, var(--color-ink-soft) 45%, transparent);
+    background: repeating-linear-gradient(
+      to right,
+      transparent 0 calc(25% - 1px),
+      var(--color-rule) calc(25% - 1px) 25%
+    );
+  }
+
+  .wg__break {
+    grid-row: 1 / span var(--lanes, 1);
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent 0 3px,
+      var(--color-rule) 3px 4px
+    );
+  }
+
+  .wg__block {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    margin: 2px 1px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    border-inline-start: 3px solid var(--a);
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--a) 38%, var(--color-paper)) 50%,
+      color-mix(in srgb, var(--b) 38%, var(--color-paper)) 50%
+    );
+    background-origin: border-box;
+    color: var(--color-ink);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .wg__block--invite {
+    border-block: 1px dashed var(--a);
+    border-inline-end: 1px dashed var(--a);
+  }
+
+  .wg__block:hover {
+    box-shadow: 0 0 0 1px var(--color-ink-soft);
+  }
+
+  .wg__block[aria-current] {
+    box-shadow: 0 0 0 2px var(--color-ink);
+    z-index: 1;
+  }
+
+  .wg__block:focus-visible {
+    outline-offset: 1px;
+    z-index: 2;
+  }
+
+  .wg__block.is-off {
+    background: color-mix(in srgb, var(--color-rule) 55%, var(--color-paper));
+    border-color: transparent;
+  }
+
+  .wg__block.is-off span {
+    visibility: hidden;
+  }
+
+  .wg__key,
+  .wg__hint {
+    font-size: 0.8125rem;
+    color: var(--color-ink-soft);
+    margin: 0.6rem 0 0;
+    line-height: 1.4;
+  }
+
+  .wg__hint {
+    align-self: start;
+    margin: 0;
+    padding: 0.75rem 1.25rem;
+    border: 1px dashed var(--color-rule);
+    border-radius: 0.75rem;
+  }
+
+  .wg__panel {
+    align-self: start;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 0.75rem;
+    background: var(--color-paper-sunk);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    scroll-margin-block: 11rem 1rem;
+  }
+
+  .wg__panel[hidden],
+  .wg__hint[hidden] {
+    display: none;
+  }
+
+  .wg__panel p {
+    margin: 0;
+  }
+
+  .wg__panel .wg__title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.2;
+    margin-bottom: 0.35rem;
+  }
+
+  .wg__panel .wg__note {
+    font-size: 0.8125rem;
+    color: var(--color-ink-soft);
+  }
+
+  .wg__panel .btn {
+    font-size: 0.9375rem;
+    padding: 0.5rem 1.2rem;
+    margin-top: 0.75rem;
+  }
+
+  /* 28 columns at about 20px, with the details beside them. */
+  @media (min-width: 60.0625rem) {
+    .wg {
+      grid-template-columns: 40rem minmax(0, 1fr);
+    }
+    .wg__panel,
+    .wg__hint {
+      margin-top: 1.1rem;
+    }
+  }
+
+  @media (max-width: 60rem) {
+    .wg {
+      max-width: 40rem;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .wg {
+      --day: 1.8rem;
+      --break: 0.4rem;
+    }
+    .wg__block {
+      font-size: 0.6875rem;
+    }
+  }
+
+  /* Smallest phones: borrow page margin so 45-minute blocks stay 24px wide. */
+  @media (max-width: 22rem) {
+    .wg {
+      --day: 1.6rem;
+    }
+    .wg__chart {
+      margin-inline: -0.5rem;
+    }
+    .wg__name {
+      font-size: 0.6875rem;
+    }
+    .wg__block {
+      margin-inline: 0.5px;
+    }
+  }
+</style>

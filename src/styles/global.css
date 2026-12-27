@@ -95,6 +95,22 @@
   --ease-annotate: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* --- Grades (class schedule) ---------------------------------------------
+   Identity only, and always shown beside the grade in words. Kept apart from
+   the annotation key above, whose colors already mean something.
+
+   `static` because the names are built in markup (--color-grade-${key}), where
+   Tailwind cannot see them and would otherwise drop the variables.
+   ------------------------------------------------------------------------- */
+@theme static {
+  --color-grade-4: #2a78d6;
+  --color-grade-5: #eb6834;
+  --color-grade-6: #1baf7a;
+  --color-grade-7: #eda100;
+  --color-grade-8: #e87ba4;
+  --color-grade-9: #4a3aa7;
+}
+
 /* ─────────────────────────────────────────────────────────────────────────
    BASE
    ───────────────────────────────────────────────────────────────────────── */

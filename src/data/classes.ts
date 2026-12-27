@@ -2,7 +2,7 @@ import { z } from 'astro/zod';
 
 /**
  * Every class section Write Ahead runs, transcribed from write-ahead.com
- * on 2026-07-31.
+ * on 2026-07-31. School-year times rechecked 2026-12-27.
  *
  * On the live Wix site this same information is spread across five pages as
  * hand-formatted tables. Here it is one typed dataset, which means the
@@ -52,8 +52,8 @@ export type Section = z.infer<typeof sectionSchema>;
    Grade 4 meets 45 minutes; grades 5–12 meet 60 minutes.
    ─────────────────────────────────────────────────────────────────────── */
 
-const LATE_NIGHT_FLAG =
-  'Listed as a PM slot on write-ahead.com. Almost certainly a daytime section for homeschool or international families — confirm before publishing.';
+// The 10 pm and 10:30 pm ET classes are listed as PM on write-ahead.com,
+// alongside their Pacific times (7:00 and 7:30).
 
 const raw: Section[] = [
   // ---- 4th grade · $1,580 · 45 min ----
@@ -63,7 +63,7 @@ const raw: Section[] = [
   { id: 'sy-4-thu', program: 'school-year', grade: '4th', gradeMin: 4, gradeMax: 4, day: 'Thursday', start: '18:00', end: '18:45', price: 1580, invitationOnly: false },
 
   // ---- 5th grade · $1,720 · 60 min ----
-  { id: 'sy-5-mon', program: 'school-year', grade: '5th', gradeMin: 5, gradeMax: 5, day: 'Monday', start: '10:00', end: '11:00', price: 1720, invitationOnly: false, note: 'Daytime — suits homeschool families' },
+  { id: 'sy-5-mon', program: 'school-year', grade: '5th', gradeMin: 5, gradeMax: 5, day: 'Monday', start: '22:00', end: '23:00', price: 1720, invitationOnly: false },
   { id: 'sy-5-tue', program: 'school-year', grade: '5th', gradeMin: 5, gradeMax: 5, day: 'Tuesday', start: '17:00', end: '18:00', price: 1720, invitationOnly: false },
   { id: 'sy-5-wed', program: 'school-year', grade: '5th', gradeMin: 5, gradeMax: 5, day: 'Wednesday', start: '18:45', end: '19:45', price: 1720, invitationOnly: false },
   { id: 'sy-5-thu', program: 'school-year', grade: '5th', gradeMin: 5, gradeMax: 5, day: 'Thursday', start: '16:00', end: '17:00', price: 1720, invitationOnly: false },
@@ -72,25 +72,26 @@ const raw: Section[] = [
   { id: 'sy-6-tue', program: 'school-year', grade: '6th', gradeMin: 6, gradeMax: 6, day: 'Tuesday', start: '18:00', end: '19:00', price: 1720, invitationOnly: false },
   { id: 'sy-6-wed', program: 'school-year', grade: '6th', gradeMin: 6, gradeMax: 6, day: 'Wednesday', start: '19:45', end: '20:45', price: 1720, invitationOnly: false },
   { id: 'sy-6-thu-645', program: 'school-year', grade: '6th', gradeMin: 6, gradeMax: 6, day: 'Thursday', start: '18:45', end: '19:45', price: 1720, invitationOnly: false },
-  { id: 'sy-6-thu-1030', program: 'school-year', grade: '6th', gradeMin: 6, gradeMax: 6, day: 'Thursday', start: '10:30', end: '11:30', price: 1720, invitationOnly: false, verify: LATE_NIGHT_FLAG },
+  { id: 'sy-6-thu-1030', program: 'school-year', grade: '6th', gradeMin: 6, gradeMax: 6, day: 'Thursday', start: '22:30', end: '23:30', price: 1720, invitationOnly: false },
 
   // ---- 7th grade · $1,720 · 60 min ----
   { id: 'sy-7-tue', program: 'school-year', grade: '7th', gradeMin: 7, gradeMax: 7, day: 'Tuesday', start: '19:00', end: '20:00', price: 1720, invitationOnly: false },
   { id: 'sy-7-wed', program: 'school-year', grade: '7th', gradeMin: 7, gradeMax: 7, day: 'Wednesday', start: '16:00', end: '17:00', price: 1720, invitationOnly: false },
   { id: 'sy-7-thu', program: 'school-year', grade: '7th', gradeMin: 7, gradeMax: 7, day: 'Thursday', start: '17:00', end: '18:00', price: 1720, invitationOnly: false },
-  { id: 'sy-7-sun', program: 'school-year', grade: '7th', gradeMin: 7, gradeMax: 7, day: 'Sunday', start: '10:00', end: '11:00', price: 1720, invitationOnly: false, verify: LATE_NIGHT_FLAG },
+  { id: 'sy-7-sun', program: 'school-year', grade: '7th', gradeMin: 7, gradeMax: 7, day: 'Sunday', start: '22:00', end: '23:00', price: 1720, invitationOnly: false },
   { id: 'sy-78-fri', program: 'school-year', grade: '7th–8th', gradeMin: 7, gradeMax: 8, day: 'Friday', start: '16:00', end: '17:00', price: 1720, invitationOnly: false, note: 'Combined 7th and 8th grade section' },
 
   // ---- 8th grade · $1,720 · 60 min ----
   { id: 'sy-8-tue', program: 'school-year', grade: '8th', gradeMin: 8, gradeMax: 8, day: 'Tuesday', start: '20:00', end: '21:00', price: 1720, invitationOnly: false },
   { id: 'sy-8-wed-5', program: 'school-year', grade: '8th', gradeMin: 8, gradeMax: 8, day: 'Wednesday', start: '17:00', end: '18:00', price: 1720, invitationOnly: false },
-  { id: 'sy-8-wed-1030', program: 'school-year', grade: '8th', gradeMin: 8, gradeMax: 8, day: 'Wednesday', start: '10:30', end: '11:30', price: 1720, invitationOnly: false, verify: LATE_NIGHT_FLAG },
+  { id: 'sy-8-wed-1030', program: 'school-year', grade: '8th', gradeMin: 8, gradeMax: 8, day: 'Wednesday', start: '22:30', end: '23:30', price: 1720, invitationOnly: false },
   { id: 'sy-8-thu', program: 'school-year', grade: '8th', gradeMin: 8, gradeMax: 8, day: 'Thursday', start: '19:45', end: '20:45', price: 1720, invitationOnly: false },
 
   // ---- 9th–12th grade · $1,920 (invitation-only sections $1,820) · 60 min ----
   { id: 'sy-9-sun-7', program: 'school-year', grade: '9th–12th', gradeMin: 9, gradeMax: 12, day: 'Sunday', start: '19:00', end: '20:00', price: 1920, invitationOnly: false, note: 'Includes individual feedback on school essays outside class' },
   { id: 'sy-9-mon-7', program: 'school-year', grade: '9th–12th', gradeMin: 9, gradeMax: 12, day: 'Monday', start: '19:00', end: '20:00', price: 1920, invitationOnly: false, note: 'Includes individual feedback on school essays outside class' },
   { id: 'sy-9-sun-8', program: 'school-year', grade: '9th–12th', gradeMin: 9, gradeMax: 12, day: 'Sunday', start: '20:00', end: '21:00', price: 1820, invitationOnly: true },
+  { id: 'sy-9-sun-9', program: 'school-year', grade: '9th–12th', gradeMin: 9, gradeMax: 12, day: 'Sunday', start: '21:00', end: '22:00', price: 1920, invitationOnly: false, note: 'Includes individual feedback on school essays outside class' },
   { id: 'sy-9-mon-8', program: 'school-year', grade: '9th–12th', gradeMin: 9, gradeMax: 12, day: 'Monday', start: '20:00', end: '21:00', price: 1820, invitationOnly: true },
 ];
 
@@ -117,6 +118,61 @@ export function durationMinutes(s: Section): number {
   const [sh, sm] = s.start.split(':').map(Number);
   const [eh, em] = s.end.split(':').map(Number);
   return eh * 60 + em - (sh * 60 + sm);
+}
+
+/** Shorter form for dense rows: "4:15–5:00 pm ET", "11:30 am–12:30 pm ET" */
+export function fmtRangeShort(s: Section): string {
+  const start = fmtTime(s.start);
+  const end = fmtTime(s.end);
+  const samePeriod = start.slice(-2) === end.slice(-2);
+  return `${samePeriod ? start.slice(0, -3) : start}–${end} ET`;
+}
+
+/* ───────────────────────────── week grid ───────────────────────────── */
+
+const SLOT = 15;
+
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+/** Every clock hour that at least one class touches, in order. */
+export function activeHours(list: Section[]): number[] {
+  const hours = new Set<number>();
+  for (const s of list) {
+    for (let h = Math.floor(toMinutes(s.start) / 60); h * 60 < toMinutes(s.end); h++) hours.add(h);
+  }
+  return [...hours].sort((a, b) => a - b);
+}
+
+export type PlacedSection = { section: Section; offset: number; span: number; lane: number };
+
+/**
+ * Positions one day's classes in 15-minute columns. `offset` counts columns
+ * from the first active hour, skipping hours with no classes. `lane` is 0
+ * unless a class overlaps another one, which moves it down a line.
+ */
+export function placeInWeek(list: Section[], hours: number[]): PlacedSection[] {
+  const laneEnds: number[] = [];
+  return [...list]
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .map((section) => {
+      const start = toMinutes(section.start);
+      const end = toMinutes(section.end);
+      if (start % SLOT || end % SLOT || end <= start) {
+        throw new Error(`${section.id}: the week grid needs times on the quarter hour`);
+      }
+      let lane = laneEnds.findIndex((laneEnd) => laneEnd <= start);
+      if (lane === -1) lane = laneEnds.length;
+      laneEnds[lane] = end;
+      return {
+        section,
+        offset: hours.indexOf(Math.floor(start / 60)) * (60 / SLOT) + (start % 60) / SLOT,
+        span: (end - start) / SLOT,
+        lane,
+      };
+    });
 }
 
 /** Grade bands as parents think about them, in the order we display them. */

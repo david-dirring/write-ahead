@@ -55,7 +55,8 @@ export const proof = {
   studies: 100,
   classrooms: 50_000,
   countries: 11,
-  studentsImproved: 95, // % who agreed/strongly agreed their writing improved
+  reEnroll: 90, // % who re-enroll — /testimonials, "Focused on Impact"
+  improvedSignificantly: 85, // % rating their improvement significant or extreme — same place
   maxClassSize: 6,
 } as const;
 

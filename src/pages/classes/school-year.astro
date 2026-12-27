@@ -1,17 +1,26 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import WeekGrid from '../../components/WeekGrid.astro';
 import {
   GRADE_BANDS,
   SCHOOL_YEAR,
   WEEKDAYS,
   sectionsForBand,
-  fmtRange,
+  fmtRangeShort,
   durationMinutes,
   schoolYear,
 } from '../../data/classes';
 import { checkoutFor } from '../../lib/stripe';
 
-const bands = GRADE_BANDS.map((band) => ({ band, sections: sectionsForBand(band) }));
+const bands = GRADE_BANDS.map((band) => {
+  const sections = sectionsForBand(band);
+  // The heading carries the usual price; a row repeats it only when it differs.
+  const price = sections.find((s) => !s.invitationOnly)?.price ?? sections[0].price;
+  return { band, sections, price };
+});
+
+// The combined class is listed under two grades, but an id must be unique.
+const firstBandFor = (id: string) => bands.find((b) => b.sections.some((s) => s.id === id))?.band.key;
 
 // Only offer day filters that actually have a section behind them.
 const activeDays = WEEKDAYS.filter((d) => schoolYear.some((s) => s.day === d));
@@ -91,7 +100,7 @@ const schema = bands.map(({ band, sections }) => ({
           {
             GRADE_BANDS.map((b) => (
               <button type="button" class="chip" data-filter="grade" data-value={b.key}>
-                {b.key === '9' ? '9–12' : b.key}
+                <span class="dot" style={`--grade: var(--color-grade-${b.key})`} aria-hidden="true" />{b.key === '9' ? '9–12' : b.key}
               </button>
             ))
           }
@@ -116,17 +125,27 @@ const schema = bands.map(({ band, sections }) => ({
     </div>
   </section>
 
+  <!-- ────────────────────────── WEEK GRID ────────────────────────── -->
+  <section class="week" aria-labelledby="week-title">
+    <div class="wrap">
+      <h2 id="week-title">The week at a glance</h2>
+      <WeekGrid sections={schoolYear} />
+    </div>
+  </section>
+
   <!-- ────────────────────────── SCHEDULE ────────────────────────── -->
   <section class="sched">
     <div class="wrap">
       {
-        bands.map(({ band, sections }) => (
+        bands.map(({ band, sections, price }) => (
           <div class="band" id={`grade-${band.key}`} data-band={band.key}>
             <header class="band__head">
-              <h2>{band.label}</h2>
+              <h2>
+                <span class="dot" style={`--grade: var(--color-grade-${band.key})`} aria-hidden="true" />{band.label}
+              </h2>
               <p class="band__price">
-                ${sections[0].price.toLocaleString()}
-                <span>for the year</span>
+                ${price.toLocaleString()}{' '}
+                <span>for the year · {durationMinutes(sections[0])} min</span>
               </p>
             </header>
 
@@ -136,23 +155,25 @@ const schema = bands.map(({ band, sections }) => ({
                 return (
                   <li
                     class="row"
+                    id={firstBandFor(s.id) === band.key ? `class-${s.id}` : undefined}
                     data-id={s.id}
                     data-day={s.day}
                     data-grade={band.key}
                     data-invite={String(s.invitationOnly)}
                   >
-                    <div class="row__when">
-                      <span class="row__day">{s.day}s</span>
-                      <span class="row__time">{fmtRange(s)}</span>
-                    </div>
+                    <span class="row__day">
+                      <span aria-hidden="true">{s.day.slice(0, 3)}</span>
+                      <span class="sr-only">{s.day}s</span>
+                    </span>
+                    <span class="row__time">{fmtRangeShort(s)}</span>
 
-                    <div class="row__meta">
-                      <span class="tag">{durationMinutes(s)} min</span>
-                      {s.invitationOnly && <span class="tag tag--invite">Invitation only</span>}
-                      {s.note && <span class="row__note">{s.note}</span>}
-                    </div>
-
-                    <div class="row__price">${s.price.toLocaleString()}</div>
+                    {(s.invitationOnly || s.note || s.price !== price) && (
+                      <span class="row__meta">
+                        {s.invitationOnly && <span class="tag tag--invite">Invitation only</span>}
+                        {s.price !== price && <strong>${s.price.toLocaleString()}</strong>}
+                        {s.note}
+                      </span>
+                    )}
 
                     <a
                       class:list={['row__cta', s.invitationOnly && 'row__cta--muted']}
@@ -195,6 +216,7 @@ const schema = bands.map(({ band, sections }) => ({
   const chips = document.querySelectorAll<HTMLButtonElement>('.chip');
   const rows = document.querySelectorAll<HTMLElement>('.row');
   const bands = document.querySelectorAll<HTMLElement>('.band');
+  const week = document.querySelector<HTMLElement>('[data-week]');
   const countEl = document.querySelector<HTMLElement>('[data-count]');
   const emptyEl = document.querySelector<HTMLElement>('[data-empty]');
   const resetEl = document.querySelector<HTMLButtonElement>('[data-reset]');
@@ -224,6 +246,9 @@ const schema = bands.map(({ band, sections }) => ({
       const any = [...band.querySelectorAll<HTMLElement>('.row')].some((r) => !r.hidden);
       band.hidden = !any;
     });
+
+    // The grid dims whatever the list hides, so the two always agree.
+    week?.dispatchEvent(new CustomEvent('week:show', { detail: shown }));
 
     if (countEl) {
       countEl.textContent =
@@ -349,7 +374,6 @@ const schema = bands.map(({ band, sections }) => ({
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-ink-soft);
-    padding-inline-end: 0.75rem;
   }
 
   .chips {
@@ -392,13 +416,35 @@ const schema = bands.map(({ band, sections }) => ({
   }
 
   /* --- Schedule ---------------------------------------------------------- */
+  .week {
+    padding-block: 2rem 0;
+  }
+
+  .week h2 {
+    font-size: 1.5rem;
+    margin: 0 0 1rem;
+  }
+
   .sched {
-    padding-block: 3rem 4rem;
+    padding-block: 2.5rem 3rem;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 0.6em;
+    height: 0.6em;
+    border-radius: 50%;
+    background: var(--grade);
+    margin-inline-end: 0.35em;
+  }
+
+  .chip.is-on .dot {
+    box-shadow: 0 0 0 1.5px var(--color-paper);
   }
 
   .band {
-    margin-bottom: 3.5rem;
-    scroll-margin-top: 11rem;
+    margin-bottom: 1.75rem;
+    scroll-margin-top: 12.5rem;
   }
 
   .band__head {
@@ -406,22 +452,23 @@ const schema = bands.map(({ band, sections }) => ({
     align-items: baseline;
     justify-content: space-between;
     gap: 1rem;
-    padding-bottom: 0.75rem;
+    padding-bottom: 0.35rem;
     border-bottom: 2px solid var(--color-ink);
-    margin-bottom: 0.5rem;
   }
 
   .band__head h2 {
-    font-size: 1.75rem;
+    font-size: 1.375rem;
     margin: 0;
+    white-space: nowrap;
   }
 
   .band__price {
     font-family: var(--font-display);
-    font-size: 1.5rem;
+    font-size: 1.125rem;
     font-weight: 600;
+    line-height: 1.2;
     margin: 0;
-    white-space: nowrap;
+    text-align: right;
   }
 
   .band__price span {
@@ -429,7 +476,7 @@ const schema = bands.map(({ band, sections }) => ({
     font-size: 0.8125rem;
     font-weight: 400;
     color: var(--color-ink-soft);
-    margin-inline-start: 0.35rem;
+    white-space: nowrap;
   }
 
   .rows {
@@ -440,11 +487,19 @@ const schema = bands.map(({ band, sections }) => ({
 
   .row {
     display: grid;
-    grid-template-columns: minmax(11rem, 1.1fr) 1.4fr auto auto;
+    grid-template-columns: 2.5rem 10rem 1fr auto;
     align-items: center;
-    gap: 1rem 1.5rem;
-    padding: 1rem 0.25rem;
+    column-gap: 0.75rem;
+    min-height: 2.5rem;
+    padding-block: 0.25rem;
     border-bottom: 1px solid var(--color-rule);
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    scroll-margin-top: 12.5rem;
+  }
+
+  .row:target {
+    background: var(--color-paper-sunk);
   }
 
   .row[hidden],
@@ -452,37 +507,32 @@ const schema = bands.map(({ band, sections }) => ({
     display: none;
   }
 
-  .row__when {
-    display: grid;
-  }
-
   .row__day {
-    font-family: var(--font-ui);
     font-weight: 600;
-    font-size: 1rem;
   }
 
   .row__time {
-    font-size: 0.9375rem;
-    color: var(--color-ink-soft);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 
   .row__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-ink-soft);
+  }
+
+  .row__meta strong {
+    color: var(--color-ink);
+    margin-inline-end: 0.35rem;
   }
 
   .tag {
-    font-family: var(--font-ui);
+    display: inline-block;
     font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    padding: 0.2rem 0.55rem;
+    padding: 0.1rem 0.5rem;
     border-radius: 999px;
-    background: var(--color-paper-sunk);
-    color: var(--color-ink-soft);
+    margin-inline-end: 0.35rem;
     white-space: nowrap;
   }
 
@@ -491,30 +541,17 @@ const schema = bands.map(({ band, sections }) => ({
     color: var(--color-evidence);
   }
 
-  .row__note {
-    font-size: 0.8125rem;
-    color: var(--color-ink-soft);
-  }
-
-  .row__price {
-    font-family: var(--font-display);
-    font-size: 1.25rem;
-    font-weight: 600;
-    text-align: right;
-    white-space: nowrap;
-  }
-
   .row__cta {
-    font-family: var(--font-ui);
-    font-size: 0.9375rem;
+    grid-column: -2;
+    font-size: 0.875rem;
     font-weight: 600;
-    padding: 0.5rem 1.2rem;
+    padding: 0.3rem 0.9rem;
+    border: 1px solid var(--color-thesis);
     border-radius: 999px;
     background: var(--color-thesis);
     color: var(--color-paper);
     text-decoration: none;
     white-space: nowrap;
-    text-align: center;
   }
 
   .row__cta:hover {
@@ -524,7 +561,7 @@ const schema = bands.map(({ band, sections }) => ({
   .row__cta--muted {
     background: transparent;
     color: var(--color-ink);
-    border: 1px solid var(--color-rule);
+    border-color: var(--color-rule);
   }
 
   .row__cta--muted:hover {
@@ -590,28 +627,36 @@ const schema = bands.map(({ band, sections }) => ({
 
   /* --- Responsive --------------------------------------------------------- */
   @media (max-width: 56rem) {
-    .row {
-      grid-template-columns: 1fr auto;
-      gap: 0.5rem 1rem;
-    }
-    .row__when {
-      grid-column: 1;
-    }
-    .row__price {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    .row__meta {
-      grid-column: 1 / -1;
-    }
-    .row__cta {
-      grid-column: 1 / -1;
-      justify-self: start;
-      margin-top: 0.35rem;
-    }
     .filters__count {
       margin-inline-start: 0;
       width: 100%;
+    }
+  }
+
+  /* Notes and tags drop to a small second line; every other row stays single. */
+  @media (max-width: 44rem) {
+    .row {
+      grid-template-columns: 2.25rem 1fr auto;
+      column-gap: 0.5rem;
+    }
+    .row__meta {
+      grid-column: 2 / -1;
+      grid-row: 2;
+      padding-block: 0.1rem 0.25rem;
+    }
+    .row__cta {
+      padding-inline: 0.7rem;
+    }
+  }
+
+  @media (max-width: 22rem) {
+    .row {
+      font-size: 0.8125rem;
+      column-gap: 0.25rem;
+    }
+    .row__cta {
+      font-size: 0.8125rem;
+      padding-inline: 0.55rem;
     }
   }
 
@@ -620,6 +665,10 @@ const schema = bands.map(({ band, sections }) => ({
   @media (max-width: 60rem) {
     .filters {
       position: static;
+    }
+    .band,
+    .row {
+      scroll-margin-top: 8.5rem;
     }
   }
 </style>
