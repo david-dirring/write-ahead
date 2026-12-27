@@ -317,7 +317,7 @@ const schema = bands.map(({ band, sections }) => ({
   /* --- Filters ---------------------------------------------------------- */
   .filters {
     position: sticky;
-    top: 3.9rem;
+    top: 4.2rem;
     z-index: 20;
     background: color-mix(in srgb, var(--color-paper) 94%, transparent);
     backdrop-filter: blur(10px);
@@ -398,7 +398,7 @@ const schema = bands.map(({ band, sections }) => ({
 
   .band {
     margin-bottom: 3.5rem;
-    scroll-margin-top: 8rem;
+    scroll-margin-top: 11rem;
   }
 
   .band__head {
@@ -612,6 +612,14 @@ const schema = bands.map(({ band, sections }) => ({
     .filters__count {
       margin-inline-start: 0;
       width: 100%;
+    }
+  }
+
+  /* The site header wraps to two rows here. Pinning the filters as well slid
+     them underneath it and covered about half a phone screen. */
+  @media (max-width: 60rem) {
+    .filters {
+      position: static;
     }
   }
 </style>
