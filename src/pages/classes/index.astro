@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { programs } from '../../data/programs';
+import { priceFrom, programs } from '../../data/programs';
 import { schoolYear, SCHOOL_YEAR } from '../../data/classes';
 
 const minSY = Math.min(...schoolYear.map((s) => s.price));
@@ -25,11 +25,8 @@ const cards = [
     kicker: p.nav,
     title: p.title,
     promise: p.promise,
-    grades: p.offerings[0].grades,
-    price:
-      p.offerings[0].priceFrom > 0
-        ? `From $${Math.min(...p.offerings.map((o) => o.priceFrom)).toLocaleString()}`
-        : 'Pricing on request',
+    grades: p.grades,
+    price: priceFrom(p) ? `From $${priceFrom(p)!.toLocaleString()}` : 'Pricing on request',
     feature: false,
   })),
 ];

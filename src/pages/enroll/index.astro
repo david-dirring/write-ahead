@@ -1,24 +1,60 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { schoolYear, fmtRange, SCHOOL_YEAR } from '../../data/classes';
+import { schoolYear, fmtRange, fmtRangeShort, SCHOOL_YEAR } from '../../data/classes';
+import { programs } from '../../data/programs';
 import { PAYMENT_LINKS, linkCoverage } from '../../lib/stripe';
 import { site } from '../../lib/site';
 
 const coverage = linkCoverage();
 
 // Client-side lookup table: section id → everything the summary panel needs.
-const catalog = Object.fromEntries(
-  schoolYear.map((s) => [
-    s.id,
-    {
-      grade: s.grade,
-      day: s.day,
-      when: fmtRange(s),
+interface Choice {
+  id: string;
+  option: string;
+  title: string;
+  when: string;
+  length: string;
+  size: number;
+  price: number;
+  payment?: string;
+}
+
+const groups: { label: string; choices: Choice[] }[] = [
+  {
+    label: `School year ${SCHOOL_YEAR.label}`,
+    choices: schoolYear.map((s) => ({
+      id: s.id,
+      option: `${s.grade} · ${s.day}s ${fmtRange(s)} · $${s.price.toLocaleString()}${s.invitationOnly ? ' · invitation only' : ''}`,
+      title: `${s.grade} grade analytic writing`,
+      when: `${s.day}s, ${fmtRange(s)}`,
+      length: `${SCHOOL_YEAR.classes} weekly classes`,
+      size: SCHOOL_YEAR.maxStudents,
       price: s.price,
-      invitationOnly: s.invitationOnly,
-      link: PAYMENT_LINKS[s.id] ?? null,
-    },
-  ])
+    })),
+  },
+  ...programs.flatMap((p) =>
+    p.groups
+      .filter((g) => g.slots.length > 0)
+      .map((g) => ({
+        label: `${p.nav}: ${g.title}`,
+        choices: g.slots.flatMap((s) =>
+          s.sessions.map((x) => ({
+            id: x.id,
+            option: `${s.title} · ${s.days} ${fmtRangeShort(s)} · ${x.dates} · $${x.price.toLocaleString()}`,
+            title: p.slug === 'summer' ? `${g.title}, ${s.title.toLowerCase()}` : s.title,
+            when: `${s.daysLong}, ${fmtRange(s)}`,
+            length: x.dates,
+            size: p.maxStudents,
+            price: x.price,
+            payment: p.payment,
+          }))
+        ),
+      }))
+  ),
+];
+
+const catalog = Object.fromEntries(
+  groups.flatMap((g) => g.choices).map(({ id, option, ...c }) => [id, { ...c, link: PAYMENT_LINKS[id] ?? null }])
 );
 ---
 
@@ -28,7 +64,7 @@ const catalog = Object.fromEntries(
 >
   <section class="head">
     <div class="wrap">
-      <p class="eyebrow">{SCHOOL_YEAR.label} enrollment</p>
+      <p class="eyebrow">Enrollment</p>
       <h1>Reserve a place</h1>
       <p class="lede">
         Choose a section, pay securely, and your child's seat is held
@@ -60,11 +96,12 @@ const catalog = Object.fromEntries(
           <select id="section" name="section">
             <option value="">Select a class…</option>
             {
-              schoolYear.map((s) => (
-                <option value={s.id}>
-                  {s.grade} · {s.day}s {fmtRange(s)} · ${s.price.toLocaleString()}
-                  {s.invitationOnly ? ' · invitation only' : ''}
-                </option>
+              groups.map((g) => (
+                <optgroup label={g.label}>
+                  {g.choices.map((c) => (
+                    <option value={c.id}>{c.option}</option>
+                  ))}
+                </optgroup>
               ))
             }
           </select>
@@ -81,12 +118,14 @@ const catalog = Object.fromEntries(
           <dl>
             <div><dt>Class</dt><dd data-sum="grade"></dd></div>
             <div><dt>Meets</dt><dd data-sum="when"></dd></div>
-            <div><dt>Length</dt><dd>{SCHOOL_YEAR.classes} weekly classes</dd></div>
-            <div><dt>Class size</dt><dd>{SCHOOL_YEAR.maxStudents} students maximum</dd></div>
+            <div><dt>Runs</dt><dd data-sum="length"></dd></div>
+            <div><dt>Class size</dt><dd data-sum="size"></dd></div>
             <div class="summary__total">
               <dt>Tuition</dt><dd data-sum="price"></dd>
             </div>
           </dl>
+
+          <p class="fallback" id="payment" hidden></p>
 
           <a class="pay" id="pay" href="#">Pay &amp; reserve the seat</a>
 
@@ -150,6 +189,7 @@ const catalog = Object.fromEntries(
   const summary = document.getElementById('summary');
   const empty = document.getElementById('empty');
   const pay = document.getElementById('pay');
+  const payment = document.getElementById('payment');
   const fallback = document.getElementById('fallback');
   const microcopy = document.getElementById('microcopy');
 
@@ -167,10 +207,13 @@ const catalog = Object.fromEntries(
     empty.hidden = true;
     summary.hidden = false;
 
-    summary.querySelector('[data-sum="grade"]').textContent =
-      `${item.grade} grade analytic writing`;
-    summary.querySelector('[data-sum="when"]').textContent =
-      `${item.day}s, ${item.when}`;
+    const set = (key, text) => (summary.querySelector(`[data-sum="${key}"]`).textContent = text);
+    set('grade', item.title);
+    set('when', item.when);
+    set('length', item.length);
+    set('size', `${item.size} students maximum`);
+    payment.textContent = item.payment ?? '';
+    payment.hidden = !item.payment;
     summary.querySelector('[data-sum="price"]').textContent = money(item.price);
 
     if (item.link) {

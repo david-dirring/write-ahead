@@ -110,18 +110,18 @@ export function fmtTime(hhmm: string): string {
   return `${hour}:${String(m).padStart(2, '0')} ${period}`;
 }
 
-export function fmtRange(s: Section): string {
+export function fmtRange(s: Timed): string {
   return `${fmtTime(s.start)} – ${fmtTime(s.end)} ET`;
 }
 
-export function durationMinutes(s: Section): number {
+export function durationMinutes(s: Timed): number {
   const [sh, sm] = s.start.split(':').map(Number);
   const [eh, em] = s.end.split(':').map(Number);
   return eh * 60 + em - (sh * 60 + sm);
 }
 
 /** Shorter form for dense rows: "4:15–5:00 pm ET", "11:30 am–12:30 pm ET" */
-export function fmtRangeShort(s: Section): string {
+export function fmtRangeShort(s: Timed): string {
   const start = fmtTime(s.start);
   const end = fmtTime(s.end);
   const samePeriod = start.slice(-2) === end.slice(-2);
@@ -132,13 +132,16 @@ export function fmtRangeShort(s: Section): string {
 
 const SLOT = 15;
 
+/** Anything the week grid can draw. */
+export type Timed = { id: string; start: string; end: string };
+
 function toMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;
 }
 
 /** Every clock hour that at least one class touches, in order. */
-export function activeHours(list: Section[]): number[] {
+export function activeHours(list: Timed[]): number[] {
   const hours = new Set<number>();
   for (const s of list) {
     for (let h = Math.floor(toMinutes(s.start) / 60); h * 60 < toMinutes(s.end); h++) hours.add(h);
@@ -146,28 +149,29 @@ export function activeHours(list: Section[]): number[] {
   return [...hours].sort((a, b) => a - b);
 }
 
-export type PlacedSection = { section: Section; offset: number; span: number; lane: number };
+export type Placed<T extends Timed> = { item: T; offset: number; span: number; lane: number };
 
 /**
  * Positions one day's classes in 15-minute columns. `offset` counts columns
  * from the first active hour, skipping hours with no classes. `lane` is 0
- * unless a class overlaps another one, which moves it down a line.
+ * unless a class overlaps another one, which moves it down a line. An end time
+ * between quarters is drawn to the next one; the text always shows the real time.
  */
-export function placeInWeek(list: Section[], hours: number[]): PlacedSection[] {
+export function placeInWeek<T extends Timed>(list: T[], hours: number[]): Placed<T>[] {
   const laneEnds: number[] = [];
   return [...list]
     .sort((a, b) => a.start.localeCompare(b.start))
-    .map((section) => {
-      const start = toMinutes(section.start);
-      const end = toMinutes(section.end);
-      if (start % SLOT || end % SLOT || end <= start) {
-        throw new Error(`${section.id}: the week grid needs times on the quarter hour`);
+    .map((item) => {
+      const start = toMinutes(item.start);
+      const end = Math.ceil(toMinutes(item.end) / SLOT) * SLOT;
+      if (start % SLOT || end <= start) {
+        throw new Error(`${item.id}: the week grid needs a start on the quarter hour`);
       }
       let lane = laneEnds.findIndex((laneEnd) => laneEnd <= start);
       if (lane === -1) lane = laneEnds.length;
       laneEnds[lane] = end;
       return {
-        section,
+        item,
         offset: hours.indexOf(Math.floor(start / 60)) * (60 / SLOT) + (start % 60) / SLOT,
         span: (end - start) / SLOT,
         lane,
@@ -189,6 +193,12 @@ export function sectionsForBand(band: (typeof GRADE_BANDS)[number]): Section[] {
   return schoolYear
     .filter((s) => s.gradeMin <= band.max && s.gradeMax >= band.min)
     .sort((a, b) => WEEKDAYS.indexOf(a.day) - WEEKDAYS.indexOf(b.day) || a.start.localeCompare(b.start));
+}
+
+/** Grid colors for a grade span: the first and last band it covers. */
+export function gradeColors(min: number, max: number): [string, string] {
+  const keys = GRADE_BANDS.filter((b) => min <= b.max && max >= b.min).map((b) => b.key);
+  return [`--color-grade-${keys[0]}`, `--color-grade-${keys[keys.length - 1]}`];
 }
 
 /** Session facts that apply to the whole 2026–27 school year. */

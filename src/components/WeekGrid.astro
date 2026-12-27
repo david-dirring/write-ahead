@@ -4,28 +4,36 @@
  *
  * Only hours that have a class get columns, and a break mark shows where hours
  * were skipped. Positions come from the class data, so correcting a time in
- * classes.ts moves both the block and the axis.
+ * the data files moves both the block and the axis.
  *
  * Without JavaScript each block is a link to its row in the list below. With
  * it, a block fills the details panel instead.
  */
-import {
-  GRADE_BANDS,
-  WEEKDAYS,
-  activeHours,
-  durationMinutes,
-  fmtRange,
-  placeInWeek,
-  type Section,
-} from '../data/classes';
-import { checkoutFor } from '../lib/stripe';
+import { activeHours, durationMinutes, fmtRange, placeInWeek, type Timed } from '../data/classes';
+
+export interface GridItem extends Timed {
+  /** Which line it sits on: a day, or a pattern such as "Mon–Thu". */
+  row: string;
+  /** How the row reads aloud and in the panel, e.g. "Tuesdays and Thursdays". */
+  rowLong: string;
+  /** Text inside the block. Keep it to a few characters. */
+  label: string;
+  title: string;
+  /** CSS color variable names. Two different ones split the block. */
+  colors: [string, string];
+  terms?: string;
+  note?: string;
+  dashed?: boolean;
+}
 
 interface Props {
-  sections: Section[];
+  items: GridItem[];
+  /** Extra explanation under the grid. */
+  legend?: string;
 }
-const { sections } = Astro.props;
+const { items, legend } = Astro.props;
 
-const hours = activeHours(sections);
+const hours = activeHours(items);
 const isBreak = (i: number) => i > 0 && hours[i] !== hours[i - 1] + 1;
 
 // Column 1 is the day name. Each hour is four columns, and each skipped stretch
@@ -41,28 +49,16 @@ const slotColumn = (offset: number) => hourColumn(Math.floor(offset / 4)) + (off
 const hourLabel = (h: number) => String(h % 12 === 0 ? 12 : h % 12);
 const period = (h: number) => (h < 12 ? 'am' : 'pm');
 
-const days = WEEKDAYS.map((day) => ({
-  day,
-  placed: placeInWeek(
-    sections.filter((s) => s.day === day),
-    hours
-  ),
-})).filter((d) => d.placed.length > 0);
+const rows = [...new Set(items.map((i) => i.row))].map((row) => {
+  const inRow = items.filter((i) => i.row === row);
+  return { row, rowLong: inRow[0].rowLong, placed: placeInWeek(inRow, hours) };
+});
 
-const bandsOf = (s: Section) =>
-  GRADE_BANDS.filter((b) => s.gradeMin <= b.max && s.gradeMax >= b.min);
-
-/** "7th" stays as is; "9th–12th" becomes "9–12" so it fits a phone block. */
-const shortGrade = (s: Section) =>
-  s.gradeMin === s.gradeMax ? s.grade : `${s.gradeMin}–${s.gradeMax}`;
-
-const colors = (s: Section) => {
-  const keys = bandsOf(s).map((b) => b.key);
-  return `--a: var(--color-grade-${keys[0]}); --b: var(--color-grade-${keys[keys.length - 1]});`;
-};
+// Columns never grow past 20px, so a short schedule stays a small chart.
+const width = `calc(var(--day) + ${hours.length * 4} * 1.25rem + ${breaksThrough(hours.length - 1)} * var(--break))`;
 ---
 
-<div class="wg" data-week>
+<div class="wg" data-week style={`--chart: ${width}`}>
   <div class="wg__chart" style={`--cols: ${columns}`}>
     <div class="wg__line wg__axis" aria-hidden="true">
       {
@@ -76,10 +72,10 @@ const colors = (s: Section) => {
     </div>
 
     {
-      days.map(({ day, placed }) => (
-        <div class="wg__line wg__day" role="group" aria-label={day} style={`--lanes: ${Math.max(...placed.map((p) => p.lane)) + 1}`}>
-          <span class="wg__name" aria-hidden="true">
-            {day.slice(0, 3)}
+      rows.map(({ row, rowLong, placed }) => (
+        <div class="wg__line wg__day" role="group" aria-label={rowLong} style={`--lanes: ${Math.max(...placed.map((p) => p.lane)) + 1}`}>
+          <span class:list={['wg__name', row.length > 3 && 'wg__name--long']} aria-hidden="true">
+            {row}
           </span>
           {hours.map((_, i) => (
             <>
@@ -89,27 +85,25 @@ const colors = (s: Section) => {
               <i class="wg__hour" style={`grid-column: ${hourColumn(i)} / span 4`} aria-hidden="true" />
             </>
           ))}
-          {placed.map(({ section: s, offset, span, lane }) => (
+          {placed.map(({ item, offset, span, lane }) => (
             <a
-              class:list={['wg__block', s.invitationOnly && 'wg__block--invite']}
-              href={`#class-${s.id}`}
-              style={`grid-column: ${slotColumn(offset)} / span ${span}; grid-row: ${lane + 1}; ${colors(s)}`}
-              aria-label={`${s.grade} grade, ${day}, ${fmtRange(s)}${s.invitationOnly ? ', invitation only' : ''}`}
-              data-id={s.id}
-              data-title={`${s.grade} grade`}
-              data-when={`${day}s, ${fmtRange(s)}`}
-              data-terms={`${durationMinutes(s)} minutes · $${s.price.toLocaleString()} for the year`}
-              data-note={[s.invitationOnly && 'Invitation only', s.note].filter(Boolean).join(' · ')}
-              data-cta={s.invitationOnly ? 'Request a place' : 'Enroll'}
-              data-href={checkoutFor(s.id).url}
+              class:list={['wg__block', item.dashed && 'wg__block--dashed']}
+              href={`#class-${item.id}`}
+              style={`grid-column: ${slotColumn(offset)} / span ${span}; grid-row: ${lane + 1}; --a: var(${item.colors[0]}); --b: var(${item.colors[1]})`}
+              aria-label={[item.title, rowLong, fmtRange(item), item.note].filter(Boolean).join(', ')}
+              data-id={item.id}
+              data-title={item.title}
+              data-when={`${rowLong}, ${fmtRange(item)}`}
+              data-terms={[`${durationMinutes(item)} minutes`, item.terms].filter(Boolean).join(' · ')}
+              data-note={item.note ?? ''}
             >
-              <span>{shortGrade(s)}</span>
+              <span>{item.label}</span>
             </a>
           ))}
         </div>
       ))
     }
-    <p class="wg__key">Each thin column is 15 minutes. Dashed outline: invitation only. All times Eastern.</p>
+    <p class="wg__key">Each thin column is 15 minutes. {legend} All times Eastern.</p>
   </div>
 
   <div class="wg__panel" data-panel tabindex="-1" hidden>
@@ -117,7 +111,7 @@ const colors = (s: Section) => {
     <p data-out="when"></p>
     <p data-out="terms"></p>
     <p class="wg__note" data-out="note"></p>
-    <a class="btn btn--primary" data-out="cta" href="/enroll/">Enroll</a>
+    <div class="wg__actions" data-out="actions"></div>
   </div>
   <p class="wg__hint" data-hint hidden>Choose a class to see its time and price.</p>
 </div>
@@ -144,9 +138,9 @@ const colors = (s: Section) => {
       out('terms').textContent = d.terms!;
       out('note').textContent = d.note!;
       out('note').hidden = !d.note;
-      const cta = out('cta') as HTMLAnchorElement;
-      cta.textContent = d.cta!;
-      cta.href = d.href!;
+      // The list row owns the enroll links; the panel shows copies of them.
+      const links = document.querySelectorAll(`#class-${CSS.escape(d.id!)} [data-enroll]`);
+      out('actions').replaceChildren(...[...links].map((a) => a.cloneNode(true)));
 
       // Focus moves with the content, so Enroll is the next Tab stop and a
       // screen reader hears the details.
@@ -212,6 +206,7 @@ const colors = (s: Section) => {
     grid-column: 1;
     grid-row: 1;
     align-self: center;
+    line-height: 1.1;
     font-size: 0.8125rem;
     font-weight: 600;
   }
@@ -259,7 +254,7 @@ const colors = (s: Section) => {
     white-space: nowrap;
   }
 
-  .wg__block--invite {
+  .wg__block--dashed {
     border-block: 1px dashed var(--a);
     border-inline-end: 1px dashed var(--a);
   }
@@ -336,16 +331,17 @@ const colors = (s: Section) => {
     color: var(--color-ink-soft);
   }
 
-  .wg__panel .btn {
-    font-size: 0.9375rem;
-    padding: 0.5rem 1.2rem;
+  .wg__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     margin-top: 0.75rem;
   }
 
   /* 28 columns at about 20px, with the details beside them. */
   @media (min-width: 60.0625rem) {
     .wg {
-      grid-template-columns: 40rem minmax(0, 1fr);
+      grid-template-columns: min(40rem, var(--chart)) minmax(0, 1fr);
     }
     .wg__panel,
     .wg__hint {
@@ -356,6 +352,9 @@ const colors = (s: Section) => {
   @media (max-width: 60rem) {
     .wg {
       max-width: 40rem;
+    }
+    .wg__line {
+      max-width: var(--chart);
     }
   }
 
@@ -382,6 +381,16 @@ const colors = (s: Section) => {
     }
     .wg__block {
       margin-inline: 0.5px;
+    }
+  }
+
+  .wg__name.wg__name--long {
+    font-size: 0.6875rem;
+  }
+
+  @media (max-width: 22rem) {
+    .wg__name.wg__name--long {
+      font-size: 0.625rem;
     }
   }
 </style>
