@@ -38,6 +38,17 @@ const catalog = Object.fromEntries(
     </div>
   </section>
 
+  {
+    coverage.missing > 0 && (
+      <div class="devnote">
+        <div class="wrap">
+          <strong>Demo only.</strong> Enrollment and payment are switched off.
+          Choosing a class here does not book a seat or charge a card.
+        </div>
+      </div>
+    )
+  }
+
   <section class="body">
     <div class="wrap grid">
       <!-- ─────────────── Chooser ─────────────── -->
@@ -80,8 +91,8 @@ const catalog = Object.fromEntries(
           <a class="pay" id="pay" href="#">Pay &amp; reserve the seat</a>
 
           <p class="fallback" id="fallback" hidden>
-            This section is not yet wired to checkout.
-            <a href="/contact/">Contact us</a> and we will hold the place.
+            This is where checkout would open. It is switched off in this demo,
+            so no seat is booked and no card is charged.
           </p>
 
           <p class="microcopy" id="microcopy">
@@ -132,19 +143,6 @@ const catalog = Object.fromEntries(
       </aside>
     </div>
   </section>
-
-  {
-    coverage.missing > 0 && (
-      <div class="devnote">
-        <div class="wrap">
-          <strong>Setup note (visible in this concept only):</strong>{' '}
-          {coverage.linked} of {coverage.total} sections have a Stripe Payment Link.
-          Run <code>npm run stripe:links</code> to provision the rest. Sections
-          without a link fall back to a contact request rather than breaking.
-        </div>
-      </div>
-    )
-  }
 </BaseLayout>
 
 <script is:inline define:vars={{ catalog }}>

@@ -2,6 +2,13 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { site } from '../lib/site';
 
+/**
+ * Swap in a real Web3Forms access key at handoff. While this is still the
+ * placeholder the form is in demo mode: it says so, and it cannot submit.
+ */
+const WEB3FORMS_KEY: string = 'REPLACE_WITH_WEB3FORMS_KEY';
+const isDemo = WEB3FORMS_KEY === 'REPLACE_WITH_WEB3FORMS_KEY';
+
 const schema = [
   {
     '@context': 'https://schema.org',
@@ -52,11 +59,15 @@ const schema = [
         <p class="direct__where">{site.locality}, {site.region} · classes run everywhere</p>
       </div>
 
-      <form class="form" action="https://api.web3forms.com/submit" method="POST">
+      <form
+        class="form"
+        action={isDemo ? undefined : 'https://api.web3forms.com/submit'}
+        method={isDemo ? undefined : 'POST'}
+        onsubmit={isDemo ? 'return false' : undefined}
+      >
         {/* Static-host friendly: the form posts directly to a form service,
-            so there is no server to run and nothing to maintain. Swap the
-            access key at handoff. */}
-        <input type="hidden" name="access_key" value="REPLACE_WITH_WEB3FORMS_KEY" />
+            so there is no server to run and nothing to maintain. */}
+        {!isDemo && <input type="hidden" name="access_key" value={WEB3FORMS_KEY} />}
         <input type="hidden" name="subject" value="Write Ahead — placement enquiry" />
         {/* Honeypot. Hidden from people AND from assistive tech — aria-hidden
             on the wrapper, tabindex -1 so it can never receive focus, and a
@@ -73,6 +84,15 @@ const schema = [
         </div>
 
         <h2>Or send a note</h2>
+
+        {
+          isDemo && (
+            <p class="demo" id="form-demo">
+              <strong>Demo only.</strong> This form is switched off and does not
+              send anything.
+            </p>
+          )
+        }
 
         <label>
           <span>Your name</span>
@@ -94,7 +114,14 @@ const schema = [
           <textarea name="message" rows="5" required></textarea>
         </label>
 
-        <button type="submit" class="btn btn--primary">Send</button>
+        <button
+          type="submit"
+          class="btn btn--primary"
+          disabled={isDemo}
+          aria-describedby={isDemo ? 'form-demo' : undefined}
+        >
+          {isDemo ? 'Sending is off in this demo' : 'Send'}
+        </button>
       </form>
     </div>
   </section>
@@ -182,6 +209,21 @@ const schema = [
     justify-self: start;
     border: 0;
     cursor: pointer;
+  }
+
+  button:disabled {
+    background: var(--color-rule);
+    color: var(--color-ink);
+    cursor: not-allowed;
+  }
+
+  .demo {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-left: 3px solid var(--color-evidence);
+    background: var(--color-evidence-wash);
+    color: var(--color-ink);
+    font-size: 0.9375rem;
   }
 
   /* Honeypot — hidden from people, irresistible to bots. */
